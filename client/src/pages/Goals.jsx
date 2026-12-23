@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Target, CircleCheck, CalendarDays } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi, useToast } from '../lib/hooks.jsx';
+import { playSound } from '../lib/sound.js';
 import { cx, formatDate, money } from '../lib/format.js';
 import { Badge, Button, Card, Empty, ErrorState, Field, IconButton, Input, Modal, MoneyInput, PageHeader, Progress, Select, Spinner } from '../components/ui.jsx';
 import { CategoryIcon, COLORS, ICONS } from '../components/CategoryIcon.jsx';
@@ -101,7 +102,8 @@ function ContributeForm({ goal, onClose, onSaved }) {
     setSaving(true);
     try {
       const data = await api(`/goals/${goal.id}/contribute`, { method: 'POST', body: { amount: Number(amount), accountId: Number(accountId) } });
-      toast(data.goal.completed ? `Goal reached: ${goal.name}!` : `${money(Number(amount))} added to ${goal.name}`);
+      toast(data.goal.justReached ? `Goal reached: ${goal.name}!` : `${money(Number(amount))} added to ${goal.name}`);
+      playSound(data.goal.justReached ? 'goal' : 'success');
       notifyChanged();
       onSaved();
       onClose();

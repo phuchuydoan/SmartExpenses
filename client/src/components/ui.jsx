@@ -205,6 +205,7 @@ export function Segmented({ options, value, onChange, className }) {
       {options.map((o) => (
         <button
           key={o.value}
+          type="button"
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}

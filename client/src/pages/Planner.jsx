@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, PiggyBank, CalendarClock, ArrowRight, Info } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi, useToast } from '../lib/hooks.jsx';
+import { playSound } from '../lib/sound.js';
 import { formatDate, formatLongDate, money } from '../lib/format.js';
 import { Badge, Button, Card, CardTitle, Empty, ErrorState, Field, Modal, MoneyInput, PageHeader, Progress, Select, Spinner } from '../components/ui.jsx';
 import { CategoryIcon } from '../components/CategoryIcon.jsx';
@@ -34,8 +35,9 @@ function SweepModal({ open, onClose, plan, onDone }) {
     setSaving(true);
     setError('');
     try {
-      await api('/planner/sweep', { method: 'POST', body: { goalId: Number(goalId), accountId: Number(accountId), amount: Number(amount) } });
-      toast(`${money(Number(amount))} moved to savings`);
+      const result = await api('/planner/sweep', { method: 'POST', body: { goalId: Number(goalId), accountId: Number(accountId), amount: Number(amount) } });
+      toast(result.goal.justReached ? `Goal reached: ${result.goal.name}!` : `${money(Number(amount))} moved to savings`);
+      playSound(result.goal.justReached ? 'goal' : 'success');
       notifyChanged();
       onDone();
       onClose();

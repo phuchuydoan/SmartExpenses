@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Repeat, ChartPie, ChartColumn, Target, LogOut, Ch
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi, useToast, useAlertToasts } from '../lib/hooks.jsx';
+import { isSoundOn, playSound, setSoundOn } from '../lib/sound.js';
 import { cx, formatDate, money } from '../lib/format.js';
 import { Badge, Button, Card, CardTitle, Field, IconButton, Input, Modal, MoneyInput, PageHeader, Segmented, Select, Toggle } from '../components/ui.jsx';
 import { CategoryIcon, COLORS, ICONS } from '../components/CategoryIcon.jsx';
@@ -93,6 +94,12 @@ function Alerts() {
       toast(err.message, { type: 'error' });
     }
   };
+  const [sound, setSound] = useState(isSoundOn);
+  const changeSound = (on) => {
+    setSoundOn(on);
+    setSound(on);
+    if (on) playSound('success', { force: true }); // a preview, so the user hears what they turned on
+  };
   const thresholds = user.alertThresholds ?? [];
   const toggle = (t) => update({ alertThresholds: thresholds.includes(t) ? thresholds.filter((x) => x !== t) : [...thresholds, t] });
   const rows = [
@@ -127,6 +134,10 @@ function Alerts() {
             <Toggle checked={user[key]} onChange={(v) => update({ [key]: v })} label={title} />
           </div>
         ))}
+        <div className="flex items-center justify-between gap-4">
+          <div><p className="text-sm font-medium">Sound effects</p><p className="text-xs text-ink-3">A soft click on buttons, and short sounds when you add a transaction, reach a goal or go over budget. On this device only.</p></div>
+          <Toggle checked={sound} onChange={changeSound} label="Sound effects" />
+        </div>
       </div>
     </Card>
   );
@@ -198,7 +209,7 @@ function Recurring({ categories, accounts }) {
     try {
       const result = await api(`/recurring/${r.id}/pay`, { method: 'POST' });
       toast(`${r.description} recorded. Next: ${formatDate(result.nextDueDate)}`);
-      showAlerts(result.alerts);
+      if (!showAlerts(result.alerts)) playSound('success');
       notifyChanged();
       reload();
     } catch (err) {

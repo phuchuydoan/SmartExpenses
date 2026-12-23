@@ -15,7 +15,7 @@ A smart personal finance and AI budget planner. It does more than record expense
 ## Features
 
 1. **Budget Planning** - monthly income, savings goal and a limit per category. *AI Auto Budget* proposes a split from your income, fixed costs and spending history; you review and edit before saving.
-2. **Expense Tracking** - add, edit, delete, search and filter income and expenses; recurring transactions that post automatically or remind you.
+2. **Expense Tracking** - add, edit, delete, search and filter income and expenses; recurring transactions that post automatically or remind you. Add by voice in Vietnamese or English ("ăn phở 50 nghìn", "coffee 4 dollars yesterday") and the form is filled in for you to check (Chrome, Edge and Safari).
 3. **Daily Spending Planner** - a daily limit computed from what is really left, the days remaining and the bills still due. Unspent allowance can be moved to a savings goal or rolls over to the following days.
 4. **AI Financial Advisor** - spending analysis with observations and recommendations, and a "chat with your money" assistant.
 5. **Smart Alerts** - budget thresholds you choose (50/70/80/90/100%), over-budget alerts, bill reminders, unusual-spending detection and a weekly report.

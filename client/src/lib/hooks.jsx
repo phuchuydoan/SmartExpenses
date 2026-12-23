@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { CircleCheck, TriangleAlert, Bell, X } from 'lucide-react';
 import { api } from './api.js';
 import { cx } from './format.js';
+import { playSound } from './sound.js';
 
 /** Loads data from the API. Returns { data, error, loading, reload }. */
 export function useApi(path, query) {
@@ -71,11 +72,20 @@ export function ToastProvider({ children }) {
   );
 }
 
-/** Shows budget alerts returned by a write request as toasts. */
+/**
+ * Shows budget alerts returned by a write request as toasts, with the warning
+ * sound when a budget was exceeded. Returns true when that sound was used, so
+ * the caller can skip its own success sound.
+ */
 export function useAlertToasts() {
   const toast = useToast();
   return useCallback(
-    (alerts = []) => alerts.forEach((a) => toast(a.message, { type: 'alert', title: a.title, duration: 8000 })),
+    (alerts = []) => {
+      alerts.forEach((a) => toast(a.message, { type: 'alert', title: a.title, duration: 8000 }));
+      const exceeded = alerts.some((a) => a.type === 'budget_exceeded');
+      if (exceeded) playSound('warning');
+      return exceeded;
+    },
     [toast],
   );
 }

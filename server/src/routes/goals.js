@@ -112,7 +112,9 @@ export async function contribute(user, { goalId, accountId, amount, date, source
   });
   const after = before + toCents(amount);
   const targetCents = toCents(goal.targetAmount);
-  if (before < targetCents && after >= targetCents) {
+  // True only for the contribution that crosses the target, not for later top-ups.
+  const justReached = before < targetCents && after >= targetCents;
+  if (justReached) {
     await createOnce(user.id, {
       type: 'goal_reached',
       title: `Goal reached: ${goal.name}`,
@@ -121,7 +123,7 @@ export async function contribute(user, { goalId, accountId, amount, date, source
       data: { goalId: goal.id },
     });
   }
-  return presentGoal(goal, after, todayIn(user.timezone));
+  return { ...presentGoal(goal, after, todayIn(user.timezone)), justReached };
 }
 
 router.post(

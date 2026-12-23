@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useApi, useToast, useAlertToasts } from '../lib/hooks.jsx';
+import { playSound } from '../lib/sound.js';
+import { VoiceInput } from './VoiceInput.jsx';
 import { Button, Field, Input, Modal, MoneyInput, Segmented, Select } from './ui.jsx';
 
 const METHODS = ['Cash', 'Debit Card', 'Credit Card', 'Bank transfer', 'E-wallet'];
@@ -50,6 +52,17 @@ export function TransactionForm({ open, onClose, onSaved, transaction, today }) 
   if (!form) return null;
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e?.target ? e.target.value : e }));
 
+  // Voice input fills the form; anything it could not work out keeps what was there.
+  const applyDraft = (draft) =>
+    setForm((f) => ({
+      ...f,
+      type: draft.type,
+      amount: draft.amount ? String(draft.amount) : f.amount,
+      categoryId: draft.categoryId ?? (draft.type === f.type ? f.categoryId : ''),
+      description: draft.description || f.description,
+      date: draft.date,
+    }));
+
   async function submit(e) {
     e.preventDefault();
     const amount = Number(form.amount);
@@ -71,7 +84,8 @@ export function TransactionForm({ open, onClose, onSaved, transaction, today }) 
         ? await api(`/transactions/${transaction.id}`, { method: 'PUT', body })
         : await api('/transactions', { method: 'POST', body });
       toast(transaction ? 'Transaction updated' : form.type === 'income' ? 'Income added' : 'Expense added');
-      showAlerts(result.alerts);
+      const warned = showAlerts(result.alerts);
+      if (!transaction && !warned) playSound('success');
       onSaved?.(result.transaction);
       onClose();
     } catch (err) {
@@ -84,6 +98,7 @@ export function TransactionForm({ open, onClose, onSaved, transaction, today }) 
   return (
     <Modal open={open} onClose={onClose} title={transaction ? 'Edit transaction' : 'Add transaction'}>
       <form onSubmit={submit} className="space-y-4">
+        {!transaction && <VoiceInput onDraft={applyDraft} />}
         <Segmented
           className="flex w-full"
           value={form.type}

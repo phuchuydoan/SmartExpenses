@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { handler, notFound, badRequest } from '../lib/http.js';
 import { money, isoDate, month, id } from '../lib/schemas.js';
-import { toDate, toIso, monthOf, monthRange } from '../lib/dates.js';
+import { toDate, toIso, monthOf, monthRange, todayIn } from '../lib/dates.js';
 import { toCents, fromCents } from '../lib/money.js';
 import { assertOwned } from '../lib/ownership.js';
 import { validate } from '../middleware/validate.js';
 import { evaluateBudgetAlerts } from '../services/alerts.js';
+import { parseSpokenTransaction } from '../services/voice.js';
 
 const router = Router();
 
@@ -75,6 +76,20 @@ router.get(
     const totals = { income: 0, expense: 0, savings: 0 };
     for (const row of sums) totals[row.type] = fromCents(toCents(row._sum.amount));
     res.json({ items: items.map(presentTransaction), total, page, pageSize, totals });
+  }),
+);
+
+// Voice input: turns what the user said into a draft for the form. Nothing is saved here.
+router.post(
+  '/parse',
+  validate({ body: z.object({ text: z.string().trim().min(1, 'Say something first').max(300) }) }),
+  handler(async (req, res) => {
+    const categories = await prisma.category.findMany({
+      where: { userId: req.user.id, archived: false },
+      select: { id: true, name: true, kind: true },
+    });
+    const draft = parseSpokenTransaction(req.body.text, { categories, today: todayIn(req.user.timezone), currency: req.user.currency });
+    res.json({ draft });
   }),
 );
 
