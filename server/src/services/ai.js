@@ -4,13 +4,14 @@
 // from MySQL (the "snapshot" below); Gemini only reads those figures and
 // explains / advises. Everything it returns is validated before it is used.
 import { z } from 'zod';
+import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { fromCents, toCents, allocate } from '../lib/money.js';
 import { todayIn, monthOf, monthRange, addMonths, addDays, toDate, toIso, daysBetween } from '../lib/dates.js';
 import { budgetStatus, totalsBetween, expensesByCategory, accountBalances, goalTotals } from './finance.js';
 import { dailyPlan } from './planner.js';
 import { categoryBreakdown } from './analytics.js';
-import { generateJson, geminiEnabled, GeminiError } from './gemini.js';
+import { generateJson, geminiEnabled, geminiQuotaExhausted, GeminiError } from './gemini.js';
 import { HttpError } from '../lib/http.js';
 
 const m = fromCents;
@@ -263,42 +264,85 @@ const chatSchema = {
   required: ['reply'],
 };
 
+/**
+ * How many chat messages the user has had answered today, against AI_DAILY_MESSAGE_LIMIT.
+ * "Today" is the user's own calendar day. Only answered messages count, so a message
+ * that failed (for example while Gemini was out of quota) does not use up the allowance.
+ */
+export async function chatUsage(user, now = new Date()) {
+  const limit = config.aiDailyMessageLimit;
+  if (!limit) return { limit: null, used: null, remaining: null };
+  // A calendar day is never longer than 25 hours, so the last 26 hours always contain all of today.
+  const recent = await prisma.aiInsight.findMany({
+    where: { userId: user.id, kind: 'chat', createdAt: { gte: new Date(now.getTime() - 26 * 60 * 60 * 1000) } },
+    select: { createdAt: true },
+  });
+  const today = todayIn(user.timezone, now);
+  const used = recent.filter((row) => todayIn(user.timezone, row.createdAt) === today).length;
+  return { limit, used, remaining: Math.max(0, limit - used) };
+}
+
+/** The error the chat shows when no answer could be produced. The message was not answered, so the user can send it again. */
+function chatUnavailable(reason) {
+  if (reason === 'quota_daily') return new HttpError(503, 'AI is out of requests for today. Please try again later.', { code: 'ai_quota_exhausted' });
+  if (reason === 'rate_limited') return new HttpError(503, 'AI is out of requests right now. Please try again in a minute.', { code: 'ai_rate_limited' });
+  return new HttpError(503, 'Sorry, I could not reach the AI service just now. Please try again in a moment.', { code: 'ai_unavailable' });
+}
+
+// Chat requests still waiting for an answer, per user. They are added to the messages already
+// answered so that several requests sent at the same moment cannot slip past the daily limit together.
+const chatsInFlight = new Map();
+
 export async function chat(user, message, history = []) {
   if (!geminiEnabled()) {
     return {
       source: 'rules',
-      reply: 'The AI advisor is not configured on this server yet (missing GEMINI_API_KEY). Your dashboard, daily plan and reports still work as usual.',
+      reply: 'The AI advisor is not configured on this server yet (GEMINI_API_KEY or GEMINI_MODEL is missing). Your dashboard, daily plan and reports still work as usual.',
       followUps: [],
     };
   }
-  const snapshot = await buildSnapshot(user);
+  const ahead = chatsInFlight.get(user.id) ?? 0;
+  chatsInFlight.set(user.id, ahead + 1);
   try {
-    const raw = await generateJson({
-      system: `${BASE_RULES}
+    const usage = await chatUsage(user);
+    if (usage.limit && usage.used + ahead >= usage.limit) {
+      throw new HttpError(429, `You have used all ${usage.limit} of your AI messages for today. You can ask again tomorrow.`, { code: 'ai_daily_limit', usage });
+    }
+    // Known to be used up for today: answer straight away instead of loading the numbers for a call that will not be made.
+    if (geminiQuotaExhausted()) throw chatUnavailable('quota_daily');
+
+    const snapshot = await buildSnapshot(user);
+    let reply;
+    let followUps;
+    try {
+      const raw = await generateJson({
+        system: `${BASE_RULES}
 Task: answer the user's question in a short chat message (2-6 sentences, plain text, no markdown tables).
 For "can I afford X" questions, compare X with daily_plan.flexible_money_left_this_month and the relevant category's budget_remaining, and state the trade-off.
 Also return up to 3 short follow_ups the user might ask next.
 
 Snapshot:
 ${JSON.stringify(snapshot)}`,
-      contents: [...history.slice(-10), { role: 'user', text: message }],
-      schema: chatSchema,
-      temperature: 0.6,
-    });
-    const reply = z.string().min(1).max(4000).parse(raw.reply);
-    const followUps = z.array(z.string().max(120)).max(3).catch([]).parse(raw.follow_ups ?? []);
+        contents: [...history.slice(-10), { role: 'user', text: message }],
+        schema: chatSchema,
+        temperature: 0.6,
+      });
+      reply = z.string().min(1).max(4000).parse(raw.reply);
+      followUps = z.array(z.string().max(120)).max(3).catch([]).parse(raw.follow_ups ?? []);
+    } catch (err) {
+      if (!(err instanceof GeminiError) && !(err instanceof z.ZodError)) throw err;
+      console.warn('Gemini chat failed:', err.message);
+      throw chatUnavailable(err.reason);
+    }
     await prisma.aiInsight.create({
       data: { userId: user.id, kind: 'chat', month: snapshot.month, source: 'gemini', prompt: message, content: { reply } },
     });
-    return { source: 'gemini', reply, followUps };
-  } catch (err) {
-    if (!(err instanceof GeminiError) && !(err instanceof z.ZodError)) throw err;
-    console.warn('Gemini chat failed:', err.message);
-    return {
-      source: 'error',
-      reply: 'Sorry, I could not reach the AI service just now. Please try again in a moment.',
-      followUps: [],
-    };
+    const used = usage.limit ? usage.used + 1 : null;
+    return { source: 'gemini', reply, followUps, usage: { limit: usage.limit, used, remaining: usage.limit ? Math.max(0, usage.limit - used) : null } };
+  } finally {
+    const left = chatsInFlight.get(user.id) - 1;
+    if (left > 0) chatsInFlight.set(user.id, left);
+    else chatsInFlight.delete(user.id);
   }
 }
 

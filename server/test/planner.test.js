@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 process.env.JWT_SECRET ??= 'test';
 process.env.DATABASE_URL ??= 'mysql://u:p@localhost:3306/test';
 const { computeDailyPlan, reservedBills } = await import('../src/services/planner.js');
-const { alertLevel } = await import('../src/services/alerts.js');
+const { alertLevel, fitNotification } = await import('../src/services/alerts.js');
 const { isUnusual } = await import('../src/services/maintenance.js');
 
 const cat = (over = {}) => ({ categoryId: 1, name: 'Food', limitCents: 0, spentBeforeCents: 0, spentTodayCents: 0, reservedCents: 0, ...over });
@@ -71,6 +71,31 @@ test('reservedBills counts every occurrence left in the month', () => {
   assert.equal(byCategory.get(7), 3000); // 10th, 17th, 24th
   assert.equal(byCategory.has(8), false); // next month
   assert.equal(bills.length, 3);
+});
+
+test('reservedBills keeps a month-end bill on its own day', () => {
+  const d = (iso) => new Date(`${iso}T00:00:00Z`);
+  const { bills } = reservedBills(
+    [{ id: 1, categoryId: 7, amount: '400.00', frequency: 'monthly', nextDueDate: d('2026-02-28'), dueDay: 31, endDate: null, description: 'Rent' }],
+    '2026-02-01',
+    '2026-05-01',
+  );
+  assert.deepEqual(bills.map((b) => b.date), ['2026-02-28', '2026-03-31', '2026-04-30']);
+});
+
+test('fitNotification cuts text to the column sizes', () => {
+  const description = 'x'.repeat(255); // the longest bill description the API accepts
+  const fitted = fitNotification({ type: 'bill_reminder', title: `Upcoming bill: ${description}`, message: 'Due today.', dedupeKey: 'bill:1:2026-12-22' });
+  assert.equal(fitted.title.length, 120);
+  assert.ok(fitted.title.endsWith('…'));
+  assert.equal(fitted.message, 'Due today.'); // short text is untouched
+  assert.equal(fitted.dedupeKey, 'bill:1:2026-12-22');
+  assert.equal(fitted.tip, undefined);
+  // 120 emoji are 120 characters for MySQL although they are 240 UTF-16 units in JavaScript.
+  assert.equal(fitNotification({ title: '💸'.repeat(120), message: 'm' }).title, '💸'.repeat(120));
+  assert.equal([...fitNotification({ title: '💸'.repeat(121), message: 'm' }).title].length, 120);
+  assert.equal([...fitNotification({ title: 't', message: 'm'.repeat(501), tip: 'p'.repeat(301) }).message].length, 500);
+  assert.equal(fitNotification({ title: 't', message: 'm', tip: 'p'.repeat(301) }).tip.length, 300);
 });
 
 test('alertLevel: highest threshold reached, "over" only when really over', () => {

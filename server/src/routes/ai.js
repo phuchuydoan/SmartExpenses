@@ -5,8 +5,8 @@ import { prisma } from '../db.js';
 import { handler } from '../lib/http.js';
 import { month, moneyOrZero, money } from '../lib/schemas.js';
 import { validate } from '../middleware/validate.js';
-import { generateInsight, chat, autoBudget } from '../services/ai.js';
-import { geminiEnabled } from '../services/gemini.js';
+import { generateInsight, chat, autoBudget, chatUsage } from '../services/ai.js';
+import { geminiEnabled, geminiQuotaExhausted } from '../services/gemini.js';
 
 const router = Router();
 
@@ -21,7 +21,12 @@ router.use(
   }),
 );
 
-router.get('/status', (_req, res) => res.json({ enabled: geminiEnabled() }));
+// enabled: Gemini is configured. quotaExhausted: Gemini has no requests left today.
+// chat: the signed-in user's daily message allowance ({ limit, used, remaining }; all null when there is no limit).
+router.get(
+  '/status',
+  handler(async (req, res) => res.json({ enabled: geminiEnabled(), quotaExhausted: geminiQuotaExhausted(), chat: await chatUsage(req.user) })),
+);
 
 router.get(
   '/insights',

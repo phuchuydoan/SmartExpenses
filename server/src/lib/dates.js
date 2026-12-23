@@ -60,15 +60,32 @@ export function weekStart(iso) {
   return addDays(iso, -((day + 6) % 7));
 }
 
-/** Next occurrence of a recurring schedule, keeping month-end days sane. */
-export function nextOccurrence(iso, frequency) {
+export const dayOfMonth = (iso) => Number(iso.slice(8, 10));
+
+/**
+ * Next occurrence of a recurring schedule, keeping month-end days sane.
+ * `anchorDay` is the day of the month the schedule really belongs to: a bill
+ * on the 31st lands on Feb 28 and then returns to Mar 31. Without it the day
+ * of `iso` is used, which is only right for the first step.
+ */
+export function nextOccurrence(iso, frequency, anchorDay = dayOfMonth(iso)) {
   if (frequency === 'weekly') return addDays(iso, 7);
   if (frequency === 'biweekly') return addDays(iso, 14);
-  const [y, m, d] = iso.split('-').map(Number);
+  const [y, m] = iso.split('-').map(Number);
   const step = frequency === 'yearly' ? 12 : 1;
   const target = new Date(Date.UTC(y, m - 1 + step, 1));
   const month = `${target.getUTCFullYear()}-${pad(target.getUTCMonth() + 1)}`;
-  return `${month}-${pad(Math.min(d, daysInMonth(month)))}`;
+  return `${month}-${pad(Math.min(anchorDay, daysInMonth(month)))}`;
+}
+
+/**
+ * The anchor day of a recurring row. Only monthly and yearly schedules follow
+ * a day of the month; weekly ones (and rows saved before `dueDay` existed)
+ * use the day of their current date.
+ */
+export function anchorDayOf(recurring) {
+  const followsCalendarDay = recurring.frequency === 'monthly' || recurring.frequency === 'yearly';
+  return (followsCalendarDay ? recurring.dueDay : null) ?? dayOfMonth(toIso(recurring.nextDueDate));
 }
 
 export const isIsoDate = (s) =>

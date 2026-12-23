@@ -165,6 +165,8 @@ function Editor({ month, categories, draft, setDraft, onCancel, onSaved, canCanc
               <li key={i} className="grid grid-cols-[1fr_8.5rem_2.25rem] items-center gap-2">
                 <Select value={line.categoryId} onChange={(e) => setLine(i, { categoryId: e.target.value })} aria-label="Category">
                   <option value="" disabled>Choose a category...</option>
+                  {/* A past budget can hold a category that was archived later; it is no longer in the list. */}
+                  {line.name && !options.some((c) => c.id === Number(line.categoryId)) && <option value={line.categoryId}>{line.name}</option>}
                   {options.map((c) => <option key={c.id} value={c.id}>{c.name}{c.isFixed ? ' (fixed)' : ''}</option>)}
                 </Select>
                 <MoneyInput value={line.limit} onChange={(v) => setLine(i, { limit: v })} aria-label="Monthly limit" />
@@ -223,7 +225,7 @@ export default function Budget() {
   const startEditing = () =>
     setDraft(
       budget
-        ? { income: fix(budget.income), savingsTarget: fix(budget.savingsTarget), lines: budget.categories.map((c) => ({ categoryId: String(c.categoryId), limit: fix(c.limit) })) }
+        ? { income: fix(budget.income), savingsTarget: fix(budget.savingsTarget), lines: budget.categories.map((c) => ({ categoryId: String(c.categoryId), limit: fix(c.limit), name: c.name })) }
         : { income: '', savingsTarget: '', lines: categories.filter((c) => c.isFixed).slice(0, 1).map((c) => ({ categoryId: String(c.id), limit: '' })).concat({ categoryId: '', limit: '' }) },
     );
 

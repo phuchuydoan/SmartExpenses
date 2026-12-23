@@ -32,9 +32,24 @@ export function alertLevel(spentCents, limitCents, thresholds) {
   return { level: Math.max(...reached) };
 }
 
+/** Shortens text to a column's length, counting whole characters so an emoji is never cut in half. */
+function clip(text, max) {
+  const chars = [...text];
+  return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`;
+}
+
+/**
+ * Titles and messages include user text (a bill description can be 255
+ * characters), so they are cut to the column sizes in schema.prisma instead
+ * of letting MySQL reject the row.
+ */
+export function fitNotification({ title, message, tip, ...rest }) {
+  return { ...rest, title: clip(title, 120), message: clip(message, 500), tip: tip ? clip(tip, 300) : tip };
+}
+
 async function createOnce(userId, notification) {
   try {
-    return await prisma.notification.create({ data: { userId, ...notification } });
+    return await prisma.notification.create({ data: { userId, ...fitNotification(notification) } });
   } catch (err) {
     if (err.code === 'P2002') return null; // already sent
     throw err;

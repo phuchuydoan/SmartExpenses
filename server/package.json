@@ -7,8 +7,9 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "test": "node --test \"test/*.test.js\"",
-    "db:push": "prisma db push",
+    "db:deploy": "prisma migrate deploy",
     "db:migrate": "prisma migrate dev",
+    "db:status": "prisma migrate status",
     "db:seed": "node prisma/seed.js",
     "postinstall": "prisma generate"
   },

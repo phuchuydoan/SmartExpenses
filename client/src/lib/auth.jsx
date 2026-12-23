@@ -8,6 +8,8 @@ export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }) {
   const [user, setUserState] = useState(null);
   const [ready, setReady] = useState(false);
+  // Set when the saved session could not be checked (server down, no connection).
+  const [error, setError] = useState(null);
 
   const setUser = useCallback((next) => {
     setCurrency(next?.currency);
@@ -17,21 +19,33 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
+    setError(null); // signing out from the "could not reach the server" screen leads to the login page
+  }, [setUser]);
+
+  /** Loads the user for the saved token. Also used by "Try again". */
+  const restore = useCallback(() => {
+    if (!getToken()) return setReady(true);
+    setReady(false);
+    setError(null);
+    api('/auth/me')
+      .then((data) => setUser(data.user))
+      // Only a rejected session signs the user out. If the server cannot be reached
+      // the token is kept, so the session is still there once it is back.
+      .catch((err) => (err.status === 401 ? setToken(null) : setError(err)))
+      .finally(() => setReady(true));
   }, [setUser]);
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    if (!getToken()) return setReady(true);
-    api('/auth/me')
-      .then((data) => setUser(data.user))
-      .catch(() => setToken(null))
-      .finally(() => setReady(true));
-  }, [logout, setUser]);
+    restore();
+  }, [logout, restore]);
 
   const value = useMemo(
     () => ({
       user,
       ready,
+      error,
+      retry: restore,
       setUser,
       logout,
       async signIn(path, body) {
@@ -40,7 +54,7 @@ export function AuthProvider({ children }) {
         setUser(data.user);
       },
     }),
-    [user, ready, setUser, logout],
+    [user, ready, error, restore, setUser, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

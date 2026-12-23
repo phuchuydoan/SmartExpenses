@@ -11,6 +11,10 @@ generator client {
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
+  // Scratch database that `prisma migrate dev` rebuilds from the migrations to
+  // work out the next one. Development only: it is wiped on every run and is
+  // not needed by `migrate deploy` or by the running app.
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
 
 enum TransactionType {
@@ -208,6 +212,10 @@ model RecurringTransaction {
   description   String          @db.VarChar(255)
   frequency     Frequency       @default(monthly)
   nextDueDate   DateTime        @map("next_due_date") @db.Date
+  // Day of the month the schedule is anchored to (1-31), so a bill on the 31st
+  // goes back to the 31st after a short month. Null on rows created before
+  // this column existed; it is filled in the first time they move forward.
+  dueDay        Int?            @map("due_day")
   endDate       DateTime?       @map("end_date") @db.Date
   // true: post the transaction automatically on the due date.
   // false: only remind the user (bill reminder).

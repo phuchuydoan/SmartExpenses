@@ -2,7 +2,7 @@
 // bills, detect unusual spending and build the weekly report.
 import { prisma } from '../db.js';
 import { toCents, formatMoney } from '../lib/money.js';
-import { todayIn, toDate, toIso, addDays, monthOf, weekStart, nextOccurrence, daysBetween } from '../lib/dates.js';
+import { todayIn, toDate, toIso, addDays, monthOf, weekStart, nextOccurrence, anchorDayOf, daysBetween } from '../lib/dates.js';
 import { createOnce, evaluateBudgetAlerts } from './alerts.js';
 import { expensesByCategory, totalsBetween } from './finance.js';
 
@@ -15,6 +15,7 @@ export async function processRecurring(userId, today) {
   for (const r of due) {
     let date = toIso(r.nextDueDate);
     const stop = r.endDate ? toIso(r.endDate) : null;
+    const anchor = anchorDayOf(r);
     const rows = [];
     for (let i = 0; i < 60 && date <= today && (!stop || date <= stop); i += 1) {
       rows.push({
@@ -29,13 +30,13 @@ export async function processRecurring(userId, today) {
         description: r.description,
       });
       months.add(monthOf(date));
-      date = nextOccurrence(date, r.frequency);
+      date = nextOccurrence(date, r.frequency, anchor);
     }
     // The guard on nextDueDate makes this safe if two requests race.
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.recurringTransaction.updateMany({
         where: { id: r.id, nextDueDate: r.nextDueDate },
-        data: { nextDueDate: toDate(date), active: !(stop && date > stop) },
+        data: { nextDueDate: toDate(date), dueDay: anchor, active: !(stop && date > stop) },
       });
       if (claimed.count === 1 && rows.length) await tx.transaction.createMany({ data: rows });
     });

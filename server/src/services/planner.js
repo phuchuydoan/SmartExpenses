@@ -1,7 +1,7 @@
 // Daily Spending Planner: "how much can I spend today?"
 import { prisma } from '../db.js';
 import { toCents, allocate } from '../lib/money.js';
-import { toDate, toIso, monthOf, monthRange, daysInMonth, addDays, nextOccurrence } from '../lib/dates.js';
+import { toDate, toIso, monthOf, monthRange, daysInMonth, addDays, nextOccurrence, anchorDayOf } from '../lib/dates.js';
 import { budgetStatus } from './finance.js';
 
 /**
@@ -70,6 +70,7 @@ export function reservedBills(recurring, fromIso, endIso) {
   for (const r of recurring) {
     let due = toIso(r.nextDueDate);
     const stop = r.endDate ? toIso(r.endDate) : null;
+    const anchor = anchorDayOf(r);
     for (let i = 0; i < 40 && due < endIso; i += 1) {
       if (stop && due > stop) break;
       if (due >= fromIso) {
@@ -77,7 +78,7 @@ export function reservedBills(recurring, fromIso, endIso) {
         byCategory.set(r.categoryId ?? 0, (byCategory.get(r.categoryId ?? 0) ?? 0) + cents);
         bills.push({ recurringId: r.id, description: r.description, date: due, amountCents: cents, categoryId: r.categoryId });
       }
-      due = nextOccurrence(due, r.frequency);
+      due = nextOccurrence(due, r.frequency, anchor);
     }
   }
   bills.sort((a, b) => a.date.localeCompare(b.date));

@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { useAuth } from './lib/auth.jsx';
 import Layout from './components/Layout.jsx';
-import { Spinner } from './components/ui.jsx';
+import { Button, ErrorState, Spinner } from './components/ui.jsx';
 import Auth from './pages/Auth.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Transactions from './pages/Transactions.jsx';
@@ -13,8 +14,18 @@ import Advisor from './pages/Advisor.jsx';
 import Settings from './pages/Settings.jsx';
 
 export default function App() {
-  const { user, ready } = useAuth();
+  const { user, ready, error, retry, logout } = useAuth();
   if (!ready) return <Spinner className="min-h-dvh" />;
+  if (error) {
+    return (
+      <div className="grid min-h-dvh place-items-center p-4">
+        <div className="w-full max-w-sm">
+          <ErrorState error={error} onRetry={retry} />
+          <Button variant="ghost" icon={LogOut} className="mt-3 w-full" onClick={logout}>Sign out</Button>
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <Routes>

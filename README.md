@@ -34,7 +34,7 @@ docker compose up -d
 cd server
 cp .env.example .env        # then fill in JWT_SECRET and GEMINI_API_KEY
 npm install
-npm run db:push             # create the tables
+npm run db:deploy           # create the tables (applies prisma/migrations)
 npm run db:seed             # optional demo data: demo@smartspend.app / demo12345
 npm run dev                 # http://localhost:4000
 
@@ -45,6 +45,13 @@ npm run dev                 # http://localhost:5173
 ```
 
 Get a Gemini API key at <https://aistudio.google.com/apikey>. Without a key the app still works: analysis and Auto Budget fall back to built-in rules and the chat is disabled.
+
+AI settings in `server/.env`:
+
+- `GEMINI_MODEL` - which Gemini model to use. The name is set only here; if it is missing the AI stays off, exactly as without a key.
+- `AI_DAILY_MESSAGE_LIMIT` - AI chat messages each user may send per day (their own calendar day). `0` means no limit; `20` if the line is missing. Only answered messages count.
+
+When Gemini runs out of requests the chat says so and keeps the message so it can be sent again; nothing is retried automatically. Once Gemini reports that the *daily* quota is used up, the server stops calling it until the quota resets (midnight Pacific time) or the server is restarted; until then analysis and Auto Budget use the built-in rules.
 
 Run the backend unit tests with `npm test` inside `server/`.
 
@@ -75,11 +82,31 @@ Alerts are triggered by real totals from the database (`alerts.js`), never by an
 - Transaction and due dates are `DATE` columns holding the user's local calendar day; "today" is resolved in the user's timezone.
 - A transaction's `type` is `income`, `expense` or `savings` (money moved into a goal).
 
+## Changing the database
+
+The schema is versioned with Prisma Migrate: every change is a SQL file in `server/prisma/migrations`, committed with the code that needs it.
+
+- `npm run db:deploy` applies the migrations a database is missing. It never resets anything; use it for setup and for deployments.
+- `npm run db:status` shows which migrations a database has.
+- `npm run db:migrate -- --name what_changed` turns an edit to `schema.prisma` into a new migration and applies it. Development only.
+
+`db:migrate` needs a scratch database (`SHADOW_DATABASE_URL`), which Prisma wipes and rebuilds on every run. `docker compose up` creates it on first start. On your own MySQL, create it once as an administrator:
+
+```sql
+CREATE DATABASE smartspend_shadow;
+GRANT ALL PRIVILEGES ON smartspend_shadow.* TO 'smartspend'@'localhost';
+```
+
+Do not use `prisma db push` or `prisma migrate reset` on a database you want to keep: `db push` changes tables without recording a migration, and `reset` deletes all data.
+
+A database that was created with `db push` before migrations existed is adopted without touching its tables by recording the migrations it already contains: `npx prisma migrate resolve --applied 20261109000000_init`, then `npm run db:deploy`.
+
 ## Project structure
 
 ```
 server/
   prisma/schema.prisma   database schema
+  prisma/migrations/     one SQL file per schema change
   prisma/seed.js         demo data
   src/routes/            REST endpoints
   src/services/          budget engine, daily planner, alerts, analytics, Gemini
@@ -93,7 +120,8 @@ client/
 ## Deployment
 
 - **Frontend**: Vercel (or any static host). Set `VITE_API_URL` to the backend URL, e.g. `https://your-api.example.com/api`.
-- **Backend**: Render or Railway. Set `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY` and `CLIENT_ORIGIN` (the frontend URL). Run `npx prisma db push` once.
+- **Backend**: Render or Railway. Set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL` and `CLIENT_ORIGIN` (the frontend URL); `AI_DAILY_MESSAGE_LIMIT` is optional. Run `npx prisma migrate deploy` on every deploy; it applies only the migrations the database does not have yet.
+- `JWT_SECRET` must be your own random value of at least 32 characters: with `NODE_ENV=production` the server refuses to start with the example from `.env.example`.
 - **Database**: any hosted MySQL.
 
 ## Not built yet

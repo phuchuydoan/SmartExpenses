@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { handler, notFound } from '../lib/http.js';
 import { money, isoDate, id } from '../lib/schemas.js';
-import { toDate, toIso, todayIn, nextOccurrence, monthOf } from '../lib/dates.js';
+import { toDate, toIso, todayIn, nextOccurrence, anchorDayOf, dayOfMonth, monthOf } from '../lib/dates.js';
 import { toCents, fromCents } from '../lib/money.js';
 import { assertOwned } from '../lib/ownership.js';
 import { validate } from '../middleware/validate.js';
@@ -41,10 +41,12 @@ const body = z.object({
   categoryId: z.number().int().positive().nullable().optional(),
 });
 
-const toData = (b) => ({
+// `dueDay` defaults to the day of the date the user picked.
+const toData = (b, dueDay = dayOfMonth(b.nextDueDate)) => ({
   ...b,
   categoryId: b.categoryId ?? null,
   nextDueDate: toDate(b.nextDueDate),
+  dueDay,
   endDate: b.endDate ? toDate(b.endDate) : null,
 });
 
@@ -78,9 +80,14 @@ router.put(
   '/:id',
   validate({ params: z.object({ id }), body }),
   handler(async (req, res) => {
+    const existing = await prisma.recurringTransaction.findFirst({ where: { id: req.params.id, userId: req.user.id } });
+    if (!existing) throw notFound('Recurring transaction');
     await assertOwned(req.user.id, { accountId: req.body.accountId, categoryId: req.body.categoryId, kind: req.body.type });
-    const result = await prisma.recurringTransaction.updateMany({ where: { id: req.params.id, userId: req.user.id }, data: toData(req.body) });
-    if (result.count === 0) throw notFound('Recurring transaction');
+    // Editing the amount of a bill anchored on the 31st while it sits on Feb 28 must not
+    // re-anchor it to the 28th: the anchor only changes when the user picks a new date.
+    const dateUnchanged = req.body.nextDueDate === toIso(existing.nextDueDate);
+    const data = dateUnchanged ? toData(req.body, anchorDayOf(existing)) : toData(req.body);
+    await prisma.recurringTransaction.update({ where: { id: existing.id }, data });
     await runMaintenance(req.user, { force: true });
     res.json({ ok: true });
   }),
@@ -94,7 +101,8 @@ router.post(
     const r = await prisma.recurringTransaction.findFirst({ where: { id: req.params.id, userId: req.user.id, active: true } });
     if (!r) throw notFound('Recurring transaction');
     const today = todayIn(req.user.timezone);
-    const next = nextOccurrence(toIso(r.nextDueDate), r.frequency);
+    const anchor = anchorDayOf(r);
+    const next = nextOccurrence(toIso(r.nextDueDate), r.frequency, anchor);
     await prisma.$transaction([
       prisma.transaction.create({
         data: {
@@ -111,7 +119,7 @@ router.post(
       }),
       prisma.recurringTransaction.update({
         where: { id: r.id },
-        data: { nextDueDate: toDate(next), active: !(r.endDate && next > toIso(r.endDate)) },
+        data: { nextDueDate: toDate(next), dueDay: anchor, active: !(r.endDate && next > toIso(r.endDate)) },
       }),
     ]);
     const alerts = r.type === 'expense' ? await evaluateBudgetAlerts(req.user, monthOf(today)) : [];

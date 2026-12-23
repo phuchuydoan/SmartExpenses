@@ -5,6 +5,7 @@ import { prisma } from '../db.js';
 import { handler, notFound, HttpError } from '../lib/http.js';
 import { id } from '../lib/schemas.js';
 import { fromCents, toCents } from '../lib/money.js';
+import { todayIn, monthOf } from '../lib/dates.js';
 import { validate } from '../middleware/validate.js';
 import { accountBalances } from '../services/finance.js';
 
@@ -53,6 +54,13 @@ router.delete(
     if (!account) throw notFound('Account');
     const remaining = await prisma.account.count({ where: { userId: req.user.id, archived: false } });
     if (remaining <= 1) throw new HttpError(400, 'You need at least one account');
+    // Removing the account would delete its recurring transactions, or leave them posting to an
+    // account that is no longer shown. The user decides what happens to them first.
+    const rules = await prisma.recurringTransaction.count({ where: { accountId: account.id } });
+    if (rules > 0) {
+      const [them, noun] = rules === 1 ? ['it', 'recurring transaction'] : ['them', 'recurring transactions'];
+      throw new HttpError(409, `"${account.name}" is used by ${rules} ${noun}. Move ${them} to another account or delete ${them} first.`);
+    }
     const used = await prisma.transaction.count({ where: { accountId: account.id } });
     // Accounts with history are archived so past transactions stay intact.
     if (used > 0) await prisma.account.update({ where: { id: account.id }, data: { archived: true } });
@@ -114,11 +122,16 @@ router.delete(
   handler(async (req, res) => {
     const category = await prisma.category.findFirst({ where: { id: req.params.id, userId: req.user.id } });
     if (!category) throw notFound('Category');
-    const used = await prisma.transaction.count({ where: { categoryId: category.id } });
-    if (used > 0) {
+    const thisMonth = monthOf(todayIn(req.user.timezone));
+    const [transactions, pastBudgetLines] = await Promise.all([
+      prisma.transaction.count({ where: { categoryId: category.id } }),
+      prisma.budgetCategory.count({ where: { categoryId: category.id, budget: { month: { lt: thisMonth } } } }),
+    ]);
+    if (transactions > 0 || pastBudgetLines > 0) {
       // Keep history readable; free the name for reuse.
       await prisma.category.update({ where: { id: category.id }, data: { archived: true, name: `${category.name} (archived ${category.id})`.slice(0, 60) } });
-      await prisma.budgetCategory.deleteMany({ where: { categoryId: category.id } });
+      // Only this month's and future budgets drop the category: budgets of past months are history too.
+      await prisma.budgetCategory.deleteMany({ where: { categoryId: category.id, budget: { month: { gte: thisMonth } } } });
     } else {
       await prisma.category.delete({ where: { id: category.id } });
     }

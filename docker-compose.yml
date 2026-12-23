@@ -9,8 +9,12 @@ services:
       MYSQL_USER: smartspend
       MYSQL_PASSWORD: smartspend
     ports:
-      - "3306:3306"
+      # Only this computer can connect. Without the 127.0.0.1 prefix Docker publishes the
+      # port on every network interface, and these are well-known development passwords.
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      # Creates the scratch database used by `npm run db:migrate` (first start only).
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
 volumes:
   mysql_data:
