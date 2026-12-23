@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Repeat, ChartPie, ChartColumn, Target, LogOut, Check, Wallet } from 'lucide-react';
+import { Plus, Pencil, Trash2, Repeat, ChartPie, ChartColumn, Target, LogOut, Check, Wallet, Play, Square, Volume1 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi, useToast, useAlertToasts } from '../lib/hooks.jsx';
 import { isSoundOn, playSound, setSoundOn } from '../lib/sound.js';
+import { AMBIENTS, setAmbientKind, setAmbientVolume, toggleAmbient, useAmbient } from '../lib/ambient.js';
 import { cx, formatDate, money } from '../lib/format.js';
 import { Badge, Button, Card, CardTitle, Field, IconButton, Input, Modal, MoneyInput, PageHeader, Segmented, Select, Toggle } from '../components/ui.jsx';
 import { CategoryIcon, COLORS, ICONS } from '../components/CategoryIcon.jsx';
@@ -139,6 +140,28 @@ function Alerts() {
           <Toggle checked={sound} onChange={changeSound} label="Sound effects" />
         </div>
       </div>
+    </Card>
+  );
+}
+
+// ---------- Background sound
+function BackgroundSound() {
+  const { playing, kind, volume } = useAmbient();
+  return (
+    <Card>
+      <CardTitle hint="Off until you press play, every visit. Made by the app itself - no recordings.">Background sound</CardTitle>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented value={kind} onChange={setAmbientKind} options={AMBIENTS.map((a) => ({ value: a.id, label: a.label }))} />
+        <Button variant={playing ? 'secondary' : 'brand'} icon={playing ? Square : Play} onClick={toggleAmbient} aria-pressed={playing}>
+          {playing ? 'Stop' : 'Play'}
+        </Button>
+      </div>
+      <label className="mt-4 flex items-center gap-3 text-sm font-medium text-ink-2">
+        <Volume1 className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
+        <span className="sr-only">Volume</span>
+        <input type="range" min="0" max="1" step="0.05" value={volume} onChange={(e) => setAmbientVolume(Number(e.target.value))} className="w-full accent-[#1FA89B]" />
+        <span className="tabular w-10 text-right text-xs text-ink-3">{Math.round(volume * 100)}%</span>
+      </label>
     </Card>
   );
 }
@@ -423,6 +446,7 @@ export default function Settings() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Profile />
         <Alerts />
+        <BackgroundSound />
         <Recurring categories={categories} accounts={accounts} />
         <Categories categories={categories} reload={cats.reload} />
         <div className="space-y-5">

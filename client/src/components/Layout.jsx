@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   House, ArrowLeftRight, ChartPie, CalendarDays, ChartColumn,
-  Sparkles, Target, Settings, Plus, LogOut, Sun, Moon,
+  Sparkles, Target, Settings, Plus, LogOut, Sun, Moon, CloudRain, Music, VolumeX,
 } from 'lucide-react';
+import { AMBIENTS, stopAmbient, toggleAmbient, useAmbient } from '../lib/ambient.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useTheme } from '../lib/theme.jsx';
 import { cx } from '../lib/format.js';
@@ -53,11 +54,37 @@ export function ThemeToggle({ className }) {
   );
 }
 
+/** Background sound on/off. Clearly shows its state; the sound is chosen in Settings. */
+export function AmbientToggle({ className }) {
+  const { playing, kind } = useAmbient();
+  const Icon = kind === 'lofi' ? Music : CloudRain;
+  const name = AMBIENTS.find((a) => a.id === kind).label;
+  return (
+    <button
+      type="button"
+      onClick={toggleAmbient}
+      aria-pressed={playing}
+      aria-label={playing ? `Stop background sound (${name})` : `Play background sound (${name})`}
+      title={playing ? `${name} is playing - click to stop` : `Play ${name.toLowerCase()} in the background`}
+      className={cx(
+        'relative grid size-11 place-items-center rounded-[14px] border-[2.5px] border-[var(--border-ink)] shadow-[3px_3px_0_var(--shadow-color)] transition-transform duration-100 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--shadow-color)]',
+        playing ? 'bg-[var(--neo-teal)] text-[#14102B]' : 'bg-[var(--surface)] text-[var(--ink)]',
+        className,
+      )}
+    >
+      {playing ? <Icon className="size-[19px]" strokeWidth={2.4} /> : <VolumeX className="size-[19px]" strokeWidth={2.4} />}
+      {playing && <span className="absolute -right-1 -top-1 size-3 animate-pulse rounded-full border-2 border-[#14102B] bg-[var(--neo-yellow)]" aria-hidden="true" />}
+    </button>
+  );
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const [adding, setAdding] = useState(false);
   const [version, setVersion] = useState(0);
   const location = useLocation();
+  // Signing out leaves the app shell: the background sound goes with it.
+  useEffect(() => stopAmbient, []);
 
   return (
     <div className="min-h-dvh text-[var(--ink)] lg:pl-64">
@@ -131,6 +158,7 @@ export default function Layout() {
             <span className="hidden sm:inline">Add transaction</span>
             <span className="sm:hidden">Add</span>
           </button>
+          <AmbientToggle className="hidden sm:grid" />
           <ThemeToggle />
           <NotificationBell />
         </div>
