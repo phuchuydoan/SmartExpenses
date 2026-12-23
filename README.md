@@ -35,7 +35,7 @@ cd server
 cp .env.example .env        # then fill in JWT_SECRET and GEMINI_API_KEY
 npm install
 npm run db:deploy           # create the tables (applies prisma/migrations)
-npm run db:seed             # optional demo data: demo@smartspend.app / demo12345
+npm run db:seed             # optional demo data: demo@smartspend.app / demo12345 (local only)
 npm run dev                 # http://localhost:4000
 
 # 3. Frontend (second terminal)
@@ -119,7 +119,7 @@ client/
 
 ## Deployment
 
-- **Frontend**: Vercel (or any static host). Set `VITE_API_URL` to the backend URL, e.g. `https://your-api.example.com/api`.
+- **Frontend**: Vercel (or any static host). Set `VITE_API_URL` to the backend URL, e.g. `https://your-api.example.com/api`. `client/vercel.json` sends every path to `index.html`, so reloading a page like `/settings` works. The "Try the demo account" button is hidden in production builds because the demo password is public; set `VITE_SHOW_DEMO=true` to show it (and run `npm run db:seed` against that database).
 - **Backend**: Render or Railway. Set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL` and `CLIENT_ORIGIN` (the frontend URL); `AI_DAILY_MESSAGE_LIMIT` is optional. Run `npx prisma migrate deploy` on every deploy; it applies only the migrations the database does not have yet.
 - `JWT_SECRET` must be your own random value of at least 32 characters: with `NODE_ENV=production` the server refuses to start with the example from `.env.example`.
 - **Database**: any hosted MySQL.

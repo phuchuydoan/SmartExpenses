@@ -184,6 +184,10 @@ export default function Auth({ mode = 'login' }) {
     }
   };
 
+  // The demo account's password is public (prisma/seed.js), so the shortcut is
+  // shown only in development unless VITE_SHOW_DEMO=true is set at build time.
+  const showDemo = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO === 'true';
+
   const tryDemo = async () => {
     setError('');
     setBusy(true);
@@ -295,7 +299,7 @@ export default function Auth({ mode = 'login' }) {
               </button>
             </form>
 
-            {!isRegister && (
+            {!isRegister && showDemo && (
               <div className="mt-3">
                 <button
                   type="button"
