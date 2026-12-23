@@ -11,7 +11,7 @@ export function TransactionRow({ t, onClick, showDate = true }) {
   return (
     <Tag onClick={onClick} className={cx('flex w-full items-center gap-3 px-1 py-2.5 text-left', onClick && 'rounded-xl transition-colors hover:bg-canvas')}>
       {isSavings ? (
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><PiggyBank className="size-5" /></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--teal-soft)] text-[var(--teal)]"><PiggyBank className="size-5" /></span>
       ) : (
         <CategoryIcon icon={t.category?.icon} color={t.category?.color} />
       )}

@@ -4,7 +4,7 @@ import { cx, formatMonth, shiftMonth } from '../lib/format.js';
 
 export function Card({ className, children, ...rest }) {
   return (
-    <section className={cx('rounded-2xl border border-line bg-white p-5 shadow-card', className)} {...rest}>
+    <section className={cx('rounded-2xl border border-line bg-[var(--surface)] p-5 text-[var(--ink)] shadow-card', className)} {...rest}>
       {children}
     </section>
   );
@@ -23,10 +23,10 @@ export function CardTitle({ children, action, hint }) {
 }
 
 const VARIANTS = {
-  primary: 'bg-ink text-white hover:bg-night-2 disabled:bg-ink/40',
-  brand: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/40',
-  secondary: 'border border-line bg-white text-ink hover:bg-canvas disabled:text-ink-3',
-  ghost: 'text-ink-2 hover:bg-canvas disabled:text-ink-3',
+  primary: 'bg-ink text-[var(--bg)] hover:opacity-90 disabled:bg-ink/40',
+  brand: 'bg-brand-600 text-white hover:bg-brand-500 disabled:bg-brand-600/40',
+  secondary: 'border border-line bg-[var(--surface)] text-ink hover:bg-[var(--surface-alt)] disabled:text-ink-3',
+  ghost: 'text-ink-2 hover:bg-[var(--surface-alt)] disabled:text-ink-3',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/40',
 };
 
@@ -66,7 +66,7 @@ export function Field({ label, hint, error, children, className }) {
   );
 }
 
-const control = 'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-3/70 transition-shadow focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15';
+const control = 'h-10 w-full rounded-xl border border-line bg-[var(--surface)] px-3 text-sm text-ink placeholder:text-ink-3/70 transition-shadow focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15';
 
 export const Input = ({ className, ...rest }) => <input className={cx(control, className)} {...rest} />;
 export const Select = ({ className, children, ...rest }) => (
@@ -110,7 +110,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className={cx('relative flex max-h-[92dvh] w-full animate-rise flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
+      <div className={cx('relative flex max-h-[92dvh] w-full animate-rise flex-col rounded-t-3xl bg-[var(--surface)] text-ink shadow-2xl sm:rounded-3xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
         <header className="flex items-center justify-between px-5 pb-2 pt-5">
           <h2 className="font-display text-lg font-semibold">{title}</h2>
           <IconButton label="Close" icon={X} onClick={onClose} />
@@ -191,7 +191,7 @@ export function PageHeader({ title, subtitle, children }) {
 
 export function MonthPicker({ month, onChange, max }) {
   return (
-    <div className="inline-flex items-center rounded-xl border border-line bg-white">
+    <div className="inline-flex items-center rounded-xl border border-line bg-[var(--surface)] text-ink">
       <IconButton label="Previous month" icon={ChevronLeft} onClick={() => onChange(shiftMonth(month, -1))} />
       <span className="min-w-[8.5rem] text-center text-sm font-medium">{formatMonth(month)}</span>
       <IconButton label="Next month" icon={ChevronRight} disabled={max && month >= max} className="disabled:opacity-30" onClick={() => onChange(shiftMonth(month, 1))} />
@@ -201,14 +201,14 @@ export function MonthPicker({ month, onChange, max }) {
 
 export function Segmented({ options, value, onChange, className }) {
   return (
-    <div className={cx('inline-flex rounded-xl bg-ink/[0.06] p-1', className)} role="tablist">
+    <div className={cx('inline-flex rounded-xl bg-[var(--surface-alt)] p-1', className)} role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx('flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors', value === o.value ? 'bg-white text-ink shadow-sm' : 'text-ink-3 hover:text-ink')}
+          className={cx('flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors', value === o.value ? 'bg-[var(--surface)] text-ink shadow-sm' : 'text-ink-3 hover:text-ink')}
         >
           {o.label}
         </button>

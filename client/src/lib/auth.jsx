@@ -40,6 +40,34 @@ export function AuthProvider({ children }) {
     restore();
   }, [logout, restore]);
 
+  const signIn = useCallback(
+    async (path, body) => {
+      const data = await api(path, { method: 'POST', body });
+      setToken(data.token);
+      setUser(data.user);
+      return data.user;
+    },
+    [setUser],
+  );
+
+  const login = useCallback(
+    (email, password) => signIn('/auth/login', { email, password }),
+    [signIn],
+  );
+
+  const register = useCallback(
+    (name, email, password) => {
+      let timezone;
+      try {
+        timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      } catch {
+        // fall back to server default
+      }
+      return signIn('/auth/register', { name, email, password, ...(timezone ? { timezone } : {}) });
+    },
+    [signIn],
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -48,13 +76,11 @@ export function AuthProvider({ children }) {
       retry: restore,
       setUser,
       logout,
-      async signIn(path, body) {
-        const data = await api(path, { method: 'POST', body });
-        setToken(data.token);
-        setUser(data.user);
-      },
+      signIn,
+      login,
+      register,
     }),
-    [user, ready, error, restore, setUser, logout],
+    [user, ready, error, restore, setUser, logout, signIn, login, register],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

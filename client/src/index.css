@@ -103,6 +103,17 @@
   --contour-strong: #FFD23F;
   --bubble-highlight: #FFFFFF;
   --focus: #FFD23F;
+
+  /* Tailwind @theme color tokens overridden for dark mode */
+  --color-canvas: #31285C;
+  --color-ink: #FFF8EC;
+  --color-ink-2: #E7DFF8;
+  --color-ink-3: #BEB5DF;
+  --color-line: #3E356E;
+  --color-brand-50: #1F4D4A;
+  --color-brand-100: #255E5A;
+  --color-brand-700: #4CE0C6;
+  --color-brand-900: #FFF8EC;
 }
 
 @layer base {

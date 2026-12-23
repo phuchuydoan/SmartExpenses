@@ -82,7 +82,7 @@ export default function Transactions() {
 
       {data && (
         <div className="mb-4 grid grid-cols-3 gap-3">
-          {[['Income', data.totals.income, 'text-brand-700'], ['Expenses', data.totals.expense, 'text-ink'], ['Saved', data.totals.savings, 'text-sky-700']].map(([label, value, tone]) => (
+          {[['Income', data.totals.income, 'text-brand-700'], ['Expenses', data.totals.expense, 'text-ink'], ['Saved', data.totals.savings, 'text-[var(--teal)]']].map(([label, value, tone]) => (
             <Card key={label} className="!p-4">
               <p className="text-xs text-ink-3">{label}</p>
               <p className={`tabular mt-0.5 text-lg font-semibold ${tone}`}>{money(value)}</p>
@@ -121,7 +121,7 @@ export default function Transactions() {
           <div className="px-4 pb-2">
             {groups.map(([date, items]) => (
               <div key={date}>
-                <p className="sticky top-[61px] z-10 -mx-4 bg-white/95 px-5 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ink-3 backdrop-blur">
+                <p className="sticky top-[61px] z-10 -mx-4 bg-[var(--surface)]/95 px-5 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ink-3 backdrop-blur">
                   {formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' })}
                 </p>
                 <ul>
@@ -129,7 +129,7 @@ export default function Transactions() {
                     <li key={t.id} className="group flex items-center gap-1">
                       <div className="min-w-0 flex-1"><TransactionRow t={t} showDate={false} /></div>
                       {t.type !== 'savings' && <IconButton label="Edit" icon={Pencil} onClick={() => setEditing(t)} />}
-                      <IconButton label="Delete" icon={Trash2} className="hover:!bg-red-50 hover:text-red-600" onClick={() => setDeleting(t)} />
+                      <IconButton label="Delete" icon={Trash2} className="hover:!bg-[var(--coral-soft)] hover:text-[var(--coral-text)]" onClick={() => setDeleting(t)} />
                     </li>
                   ))}
                 </ul>

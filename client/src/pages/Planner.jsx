@@ -197,7 +197,7 @@ export default function Planner() {
               </li>
             ))}
           </ul>
-          {plan.unbudgetedToday > 0 && <p className="mt-4 text-xs text-amber-700">{money(plan.unbudgetedToday)} spent today in categories without a budget also counts against today's limit.</p>}
+          {plan.unbudgetedToday > 0 && <p className="mt-4 text-xs text-[var(--coral-text)]">{money(plan.unbudgetedToday)} spent today in categories without a budget also counts against today's limit.</p>}
         </Card>
 
         <Card>

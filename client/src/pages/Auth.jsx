@@ -165,6 +165,10 @@ export default function Auth({ mode = 'login' }) {
   const [busy, setBusy] = useState(false);
   const [horizonActive, setHorizonActive] = useState(false);
 
+  useEffect(() => {
+    setError('');
+  }, [mode]);
+
   const submit = async (e) => {
     e.preventDefault();
     setError('');
@@ -262,11 +266,11 @@ export default function Auth({ mode = 'login' }) {
                   id="auth-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isRegister ? 'At least 6 characters' : 'Your password'}
+                  placeholder={isRegister ? 'At least 8 characters' : 'Your password'}
                   className="input-instrument"
                 />
               </div>
