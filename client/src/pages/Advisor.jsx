@@ -44,7 +44,7 @@ function Insight() {
       >
         Spending analysis
       </CardTitle>
-      {error && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="mb-3 rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral-text)]">{error}</p>}
       {!insight ? (
         <p className="text-sm text-ink-3">{loading ? 'Looking at your numbers...' : 'Press Analyse to get observations and saving ideas based on your real transactions.'}</p>
       ) : (
@@ -161,12 +161,12 @@ function Chat({ allowance }) {
           <div key={m.id} className={cx('flex gap-2.5', m.role === 'user' && 'justify-end')}>
             {m.role === 'model' && <Orb className="mt-0.5 size-7" />}
             <div className={cx('flex max-w-[85%] flex-col', m.role === 'user' ? 'items-end' : 'items-start')}>
-              <p className={cx('whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed', m.role === 'user' ? 'rounded-br-md bg-ink text-white' : m.error ? 'rounded-bl-md bg-amber-50 text-amber-900' : 'rounded-bl-md bg-canvas text-ink', m.unsent && 'opacity-60')}>
+              <p className={cx('whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed', m.role === 'user' ? 'rounded-br-md bg-ink text-[var(--bg)]' : m.error ? 'rounded-bl-md bg-amber-50 text-amber-900' : 'rounded-bl-md bg-canvas text-ink', m.unsent && 'opacity-60')}>
                 {m.text}
               </p>
               {m.unsent && <p className="mt-1 text-xs text-ink-3">Not sent</p>}
               {m.resendId && (
-                <button onClick={() => resend(m)} disabled={sending} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-2 transition-colors hover:border-brand-500 hover:text-brand-700 disabled:opacity-50">
+                <button onClick={() => resend(m)} disabled={sending} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-[var(--surface-alt)] px-3 py-1 text-xs font-medium text-ink-2 transition-colors hover:border-brand-500 hover:text-brand-700 disabled:opacity-50">
                   <RotateCcw className="size-3" /> Send again
                 </button>
               )}
@@ -186,13 +186,13 @@ function Chat({ allowance }) {
       <div className="border-t border-line p-4">
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
           {followUps.map((q) => (
-            <button key={q} onClick={() => send(q)} disabled={sending} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-brand-500 hover:text-brand-700 disabled:opacity-50">
+            <button key={q} onClick={() => send(q)} disabled={sending} className="shrink-0 rounded-full border border-line bg-[var(--surface-alt)] px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-brand-500 hover:text-brand-700 disabled:opacity-50">
               {q}
             </button>
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="Ask about your spending, budget or goals..." aria-label="Message" className="h-11 flex-1 rounded-xl border border-line px-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15" />
+          <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="Ask about your spending, budget or goals..." aria-label="Message" className="h-11 flex-1 rounded-xl border border-line bg-[var(--surface)] px-4 text-sm text-ink placeholder:text-ink-3/70 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15" />
           <Button type="submit" variant="brand" className="!h-11 !px-4" disabled={!input.trim() || sending} aria-label="Send"><Send className="size-4" /></Button>
         </form>
       </div>
@@ -220,7 +220,7 @@ export default function Advisor() {
         <div className="min-w-0 lg:col-span-3"><Chat allowance={status?.chat} /></div>
         <div className="min-w-0 space-y-5 lg:col-span-2">
           <Insight />
-          <p className="flex gap-2 rounded-2xl bg-white p-4 text-xs text-ink-3 ring-1 ring-line">
+          <p className="flex gap-2 rounded-2xl bg-[var(--surface)] p-4 text-xs text-ink-3 ring-1 ring-line">
             <ShieldCheck className="size-4 shrink-0 text-brand-600" />
             All balances and totals are calculated by SmartSpend, not by the AI. Only summarised spending data is shared with Gemini - never your name, email or password. This is budgeting guidance, not professional financial advice.
           </p>
