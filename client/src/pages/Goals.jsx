@@ -43,7 +43,7 @@ function GoalForm({ open, onClose, goal, onSaved }) {
     <Modal open={open} onClose={onClose} title={goal ? 'Edit goal' : 'New savings goal'}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="What are you saving for?"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. New laptop" required maxLength={80} autoFocus /></Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Target amount"><MoneyInput value={form.targetAmount} onChange={(v) => setForm({ ...form, targetAmount: v })} /></Field>
           <Field label="Target date" hint="Optional"><Input type="date" value={form.targetDate} onChange={(e) => setForm({ ...form, targetDate: e.target.value })} /></Field>
         </div>
@@ -64,11 +64,11 @@ function GoalForm({ open, onClose, goal, onSaved }) {
           <p className="mb-1.5 text-sm font-medium text-ink-2">Colour</p>
           <div className="flex flex-wrap gap-2">
             {COLORS.map((color) => (
-              <button type="button" key={color} aria-label={`Colour ${color}`} aria-pressed={form.color === color} onClick={() => setForm({ ...form, color })} className={cx('size-8 rounded-full ring-offset-2 transition-shadow', form.color === color && 'ring-2 ring-ink')} style={{ backgroundColor: color }} />
+              <button type="button" key={color} aria-label={`Colour ${color}`} aria-pressed={form.color === color} onClick={() => setForm({ ...form, color })} className={cx('size-8 rounded-full ring-offset-2 ring-offset-[var(--surface)] transition-shadow', form.color === color && 'ring-2 ring-ink')} style={{ backgroundColor: color }} />
             ))}
           </div>
         </div>
-        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral-text)]">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="brand" loading={saving}>{goal ? 'Save' : 'Create goal'}</Button>
@@ -123,7 +123,7 @@ function ContributeForm({ goal, onClose, onSaved }) {
               {(accounts?.accounts ?? []).map((a) => <option key={a.id} value={a.id}>{a.name} · {money(a.balance)}</option>)}
             </Select>
           </Field>
-          {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {error && <p className="rounded-xl bg-[var(--coral-soft)] px-3 py-2 text-sm text-[var(--coral-text)]">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="brand" loading={saving}>Add money</Button>
@@ -164,12 +164,12 @@ export default function Goals() {
         <Button variant="brand" icon={Plus} onClick={() => setEditing('new')}>New goal</Button>
       </PageHeader>
 
-      <section className="relative mb-5 overflow-hidden rounded-3xl border border-line bg-white shadow-card">
+      <section className="relative mb-5 overflow-hidden rounded-3xl border border-line bg-[var(--surface)] text-ink shadow-card">
         <img src="/images/goals.jpg" alt="" className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover sm:block" onError={(e) => e.currentTarget.remove()} />
-        <div className="absolute inset-y-0 right-0 hidden w-1/2 bg-gradient-to-r from-white via-white/60 to-transparent sm:block" />
-        <div className="relative p-6 sm:max-w-[55%]">
+        <div className="absolute inset-y-0 right-0 hidden w-1/2 bg-gradient-to-r from-[var(--surface)] via-[var(--surface)]/75 to-transparent sm:block" />
+        <div className="relative p-5 sm:max-w-[60%] sm:p-6">
           <p className="text-sm text-ink-3">Total saved across {goals.length} goal{goals.length === 1 ? '' : 's'}</p>
-          <p className="tabular mt-1 font-display text-4xl font-semibold tracking-tight">{money(totalSaved)}</p>
+          <p className="tabular mt-1 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{money(totalSaved)}</p>
           {totalTarget > 0 && (
             <>
               <Progress className="mt-4" height="h-2.5" percent={(totalSaved / totalTarget) * 100} color="#059669" />
@@ -182,27 +182,29 @@ export default function Goals() {
       {goals.length === 0 ? (
         <Card><Empty icon={Target} title="No goals yet" action={<Button variant="brand" onClick={() => setEditing('new')}>Create your first goal</Button>}>An emergency fund, next semester's tuition, a new laptop - set a target and we'll tell you how much to put aside each week.</Empty></Card>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
           {goals.map((g) => (
             <Card key={g.id} className="flex flex-col">
               <div className="flex items-start gap-3">
                 <CategoryIcon icon={g.icon} color={g.color} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{g.name}</p>
+                  <p className="truncate font-semibold text-ink">{g.name}</p>
                   <p className="flex items-center gap-1 text-xs text-ink-3">
-                    <CalendarDays className="size-3.5" />
-                    {g.targetDate ? `By ${formatDate(g.targetDate, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'No deadline'}
+                    <CalendarDays className="size-3.5 shrink-0" />
+                    <span className="truncate">{g.targetDate ? `By ${formatDate(g.targetDate, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'No deadline'}</span>
                   </p>
                 </div>
-                <IconButton label="Edit goal" icon={Pencil} onClick={() => setEditing(g)} />
-                <IconButton label="Delete goal" icon={Trash2} className="hover:!bg-red-50 hover:text-red-600" onClick={() => setDeleting(g)} />
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <IconButton label="Edit goal" icon={Pencil} onClick={() => setEditing(g)} />
+                  <IconButton label="Delete goal" icon={Trash2} className="hover:!bg-[var(--coral-soft)] hover:text-[var(--coral-text)]" onClick={() => setDeleting(g)} />
+                </div>
               </div>
-              <div className="mt-5 flex items-end justify-between">
-                <p className="tabular text-2xl font-semibold">{money(g.saved)}</p>
+              <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <p className="tabular text-xl font-semibold text-ink sm:text-2xl">{money(g.saved)}</p>
                 <p className="tabular text-sm text-ink-3">of {money(g.targetAmount)}</p>
               </div>
               <Progress className="mt-2" height="h-2.5" percent={g.percent} color={g.color} />
-              <div className="mt-3 min-h-[2.75rem] text-sm">
+              <div className="mt-3 flex-1 text-sm">
                 {g.completed ? (
                   <Badge tone="good"><CircleCheck className="size-3.5" /> Goal reached</Badge>
                 ) : g.overdue ? (
@@ -213,7 +215,7 @@ export default function Goals() {
                   <p className="text-ink-3">{money(g.remaining)} to go. Add a target date to get a weekly plan.</p>
                 )}
               </div>
-              {!g.completed && <Button variant="secondary" icon={Plus} className="mt-4" onClick={() => setContributing(g)}>Add money</Button>}
+              {!g.completed && <Button variant="secondary" icon={Plus} className="mt-4 w-full" onClick={() => setContributing(g)}>Add money</Button>}
             </Card>
           ))}
         </div>
