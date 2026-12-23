@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 process.env.JWT_SECRET ??= 'test';
 process.env.DATABASE_URL ??= 'mysql://u:p@localhost:3306/test';
-const { computeDailyPlan, reservedBills } = await import('../src/services/planner.js');
+const { computeDailyPlan, reservedBills, billsStillDue } = await import('../src/services/planner.js');
 const { alertLevel, fitNotification } = await import('../src/services/alerts.js');
 const { isUnusual } = await import('../src/services/maintenance.js');
 
@@ -97,6 +97,20 @@ test('reservedBills includes bills due today and overdue bills', () => {
   assert.deepEqual(bills.map((b) => b.description), ['Internet', 'Phone plan', 'Music']);
   assert.equal(byCategory.get(3), 6200);
   assert.equal(byCategory.get(4), 699);
+});
+
+test('bills still due are listed even when the month has no budget', () => {
+  const d = (iso) => new Date(`${iso}T00:00:00Z`);
+  const bills = billsStillDue(
+    [
+      { id: 1, categoryId: 3, amount: '15.00', frequency: 'monthly', nextDueDate: d('2026-12-25'), endDate: null, description: 'Phone plan' },
+      { id: 2, categoryId: 8, amount: '400.00', frequency: 'monthly', nextDueDate: d('2027-01-01'), endDate: null, description: 'Rent' },
+    ],
+    '2026-12-23',
+  );
+  assert.equal(bills.length, 1);
+  assert.equal(bills[0].description, 'Phone plan');
+  assert.equal(bills[0].amountCents, 1500);
 });
 
 test('paying a bill due today does not raise the daily limit or count as overspending', () => {

@@ -9,7 +9,7 @@ import { prisma } from '../db.js';
 import { fromCents, toCents, allocate } from '../lib/money.js';
 import { todayIn, monthOf, monthRange, addMonths, addDays, toDate, toIso, daysBetween } from '../lib/dates.js';
 import { budgetStatus, totalsBetween, expensesByCategory, accountBalances, goalTotals } from './finance.js';
-import { dailyPlan } from './planner.js';
+import { dailyPlan, listUpcomingBills } from './planner.js';
 import { categoryBreakdown } from './analytics.js';
 import { generateJson, geminiEnabled, geminiQuotaExhausted, GeminiError } from './gemini.js';
 import { HttpError } from '../lib/http.js';
@@ -24,12 +24,13 @@ export async function buildSnapshot(user) {
   const previous = monthRange(addMonths(month, -1));
   const weekAgo = addDays(today, -6);
 
-  const [status, totals, lastTotals, plan, breakdown, lastBreakdown, recent, prior, balances, goals, saved, topRows] =
+  const [status, totals, lastTotals, plan, upcomingBills, breakdown, lastBreakdown, recent, prior, balances, goals, saved, topRows] =
     await Promise.all([
       budgetStatus(user.id, month),
       totalsBetween(user.id, start, end),
       totalsBetween(user.id, previous.start, previous.end),
       dailyPlan(user.id, today),
+      listUpcomingBills(user.id, today),
       categoryBreakdown(user.id, start, end),
       categoryBreakdown(user.id, previous.start, previous.end),
       expensesByCategory(user.id, weekAgo, addDays(today, 1)),
@@ -95,7 +96,7 @@ export async function buildSnapshot(user) {
           set_aside_for_upcoming_bills: m(plan.reservedCents),
         }
       : null,
-    upcoming_bills: (plan?.upcomingBills ?? []).map((b) => ({ name: b.description.slice(0, 40), date: b.date, amount: m(b.amountCents) })),
+    upcoming_bills: upcomingBills.map((b) => ({ name: b.description.slice(0, 40), date: b.date, amount: m(b.amountCents) })),
     top_expenses_this_month: topRows.map((r) => ({
       label: r.description.slice(0, 40),
       total: m(toCents(r._sum.amount)),

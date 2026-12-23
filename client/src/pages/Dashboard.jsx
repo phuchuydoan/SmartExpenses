@@ -29,6 +29,7 @@ export default function Dashboard() {
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState error={error} onRetry={reload} />;
   const { budget, plan, insight } = data;
+  const upcomingBills = data.upcomingBills ?? plan?.upcomingBills ?? [];
 
   return (
     <div className="animate-rise space-y-5">
@@ -149,9 +150,9 @@ export default function Dashboard() {
         <div className="space-y-5">
           <Card>
             <CardTitle>Upcoming bills</CardTitle>
-            {plan?.upcomingBills?.length ? (
+            {upcomingBills.length ? (
               <ul className="space-y-3">
-                {plan.upcomingBills.slice(0, 4).map((b) => (
+                {upcomingBills.slice(0, 4).map((b) => (
                   <li key={`${b.recurringId}-${b.date}`} className="flex items-center gap-3 text-sm">
                     <span className="grid size-9 place-items-center rounded-xl bg-sky-50 text-sky-600"><CalendarClock className="size-[18px]" /></span>
                     <div className="min-w-0 flex-1">

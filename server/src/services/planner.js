@@ -97,6 +97,19 @@ export function reservedBills(recurring, fromIso, endIso) {
   return { byCategory, bills };
 }
 
+/** Bills still due this month. Does not need a budget. */
+export function billsStillDue(recurring, today, limit = 8) {
+  const { end } = monthRange(monthOf(today));
+  return reservedBills(recurring, today, end).bills.slice(0, limit);
+}
+
+export async function listUpcomingBills(userId, today) {
+  const recurring = await prisma.recurringTransaction.findMany({
+    where: { userId, active: true, type: 'expense' },
+  });
+  return billsStillDue(recurring, today);
+}
+
 /** Daily plan for `today` (ISO date). Returns null if the month has no budget. */
 export async function dailyPlan(userId, today) {
   const month = monthOf(today);
@@ -129,7 +142,7 @@ export async function dailyPlan(userId, today) {
     paidToday.set(categoryId, (paidToday.get(categoryId) ?? 0) + toCents(row.amount));
   }
   // Unpaid bills due today or overdue are still set aside, and stay on the upcoming list.
-  const { byCategory: reserved, bills } = reservedBills(recurring, today, end);
+  const { byCategory: reserved } = reservedBills(recurring, today, end);
   const fixedIds = new Set(categories.filter((c) => c.isFixed).map((c) => c.id));
 
   const flexible = status.categories.filter((c) => !c.isFixed);
@@ -188,5 +201,5 @@ export async function dailyPlan(userId, today) {
     sweptTodayCents,
   });
 
-  return { date: today, month, ...plan, upcomingBills: bills.slice(0, 8) };
+  return { date: today, month, ...plan, upcomingBills: billsStillDue(recurring, today) };
 }
