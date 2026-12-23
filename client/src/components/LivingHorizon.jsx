@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cx, money } from '../lib/format.js';
 
 const WIDTH = 800;
-const HEIGHT = 148;
-const SAMPLES = 44;
+const HEIGHT = 136;
+const SAMPLES = 42;
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() =>
@@ -21,94 +21,90 @@ function useReducedMotion() {
   return reduced;
 }
 
-/** Generate smooth SVG contour paths for the Living Horizon. */
+/** Playful layered candy-colored contour hills with crisp #14102B ink outlines. */
 function buildContours(state, pointer) {
   const { x: px, y: py, strength } = pointer;
 
+  const palette =
+    state === 'over'
+      ? ['#FFE4DF', '#FFC2B8', '#FF9EC4', '#FF8773']
+      : state === 'near'
+        ? ['#EDE2FF', '#D9C4FF', '#FFD23F', '#FF9EC4']
+        : state === 'neutral'
+          ? ['#F3ECE0', '#E4F7F3', '#C8F4EA']
+          : ['#DFF9F4', '#8BE0FF', '#4CE0C6', '#FFD23F'];
+
   const config =
     state === 'over'
-      ? { count: 11, freq: 1.55, amp: 14, baseTop: 26, baseSpan: 98, faultX: 0.63 }
+      ? { count: 4, freq: 1.45, amp: 14, baseTop: 34, baseSpan: 72, faultX: 0.64 }
       : state === 'near'
-        ? { count: 12, freq: 1.45, amp: 15, baseTop: 24, baseSpan: 100, faultX: null }
+        ? { count: 4, freq: 1.35, amp: 14, baseTop: 30, baseSpan: 76, faultX: null }
         : state === 'neutral'
-          ? { count: 5, freq: 0.8, amp: 5, baseTop: 48, baseSpan: 68, faultX: null }
-          : { count: 7, freq: 1.0, amp: 11, baseTop: 34, baseSpan: 88, faultX: null };
+          ? { count: 3, freq: 0.85, amp: 6, baseTop: 48, baseSpan: 58, faultX: null }
+          : { count: 4, freq: 1.0, amp: 12, baseTop: 34, baseSpan: 72, faultX: null };
 
-  const lines = [];
+  const layers = [];
   let datum = null;
   let faultLine = null;
 
   for (let i = 0; i < config.count; i += 1) {
-    const t = config.count === 1 ? 1 : i / (config.count - 1); // 0 = far ridge, 1 = front ridge
+    const t = config.count === 1 ? 1 : i / (config.count - 1);
     const baseY = config.baseTop + t * config.baseSpan;
-    const depthAmp = config.amp * (0.48 + t * 0.68);
-    const phase = i * 0.62 + (state === 'near' ? 0.35 : 0);
+    const depthAmp = config.amp * (0.55 + t * 0.55);
+    const phase = i * 0.95 + (state === 'near' ? 0.4 : 0);
 
     const pointY = (u, extraStep = 0) => {
       const ridge =
         Math.sin(u * Math.PI * 2 * config.freq + phase) * depthAmp +
-        Math.cos(u * Math.PI * 3.1 * config.freq - phase * 0.7) * (depthAmp * 0.34);
+        Math.cos(u * Math.PI * 2.8 * config.freq - phase * 0.6) * (depthAmp * 0.3);
 
-      // Smooth pointer attraction (gentle Gaussian lens, stronger on closer ridges)
       let bend = 0;
       if (strength > 0.001) {
         const dx = u - px;
-        const influence = Math.exp(-(dx * dx) / 0.045) * strength * (0.35 + t * 0.65);
+        const influence = Math.exp(-(dx * dx) / 0.05) * strength * (0.35 + t * 0.65);
         const targetY = 18 + py * (HEIGHT - 36);
-        bend = (targetY - (baseY + ridge)) * 0.34 * influence;
+        bend = (targetY - (baseY + ridge)) * 0.32 * influence;
       }
 
-      return Math.max(8, Math.min(HEIGHT - 8, baseY + ridge + bend + extraStep));
+      return Math.max(12, Math.min(HEIGHT - 10, baseY + ridge + bend + extraStep));
     };
 
     const isFront = i === config.count - 1;
-    const isNearFront = i >= config.count - 2;
+    const fill = palette[i % palette.length];
 
-    if (config.faultX !== null) {
-      // Single crisp coral fault break on the landscape
-      const gap = 0.014;
+    if (config.faultX !== null && isFront) {
+      const gap = 0.015;
       const leftEnd = config.faultX - gap;
       const rightStart = config.faultX + gap;
       const leftPts = [];
       const rightPts = [];
-      const stepDrop = isFront ? 15 : 8 + t * 6;
+      const stepDrop = 16;
 
       for (let s = 0; s <= SAMPLES; s += 1) {
         const u = s / SAMPLES;
-        if (u <= leftEnd) {
-          leftPts.push(`${(u * WIDTH).toFixed(1)},${pointY(u, 0).toFixed(1)}`);
-        } else if (u >= rightStart) {
-          rightPts.push(`${(u * WIDTH).toFixed(1)},${pointY(u, stepDrop).toFixed(1)}`);
-        }
+        if (u <= leftEnd) leftPts.push(`${(u * WIDTH).toFixed(1)},${pointY(u, 0).toFixed(1)}`);
+        else if (u >= rightStart) rightPts.push(`${(u * WIDTH).toFixed(1)},${pointY(u, stepDrop).toFixed(1)}`);
       }
-      // Exact break endpoints so the vertical fault aligns cleanly
-      const yLeftBreak = pointY(leftEnd, 0);
-      const yRightBreak = pointY(rightStart, stepDrop);
-      leftPts.push(`${(leftEnd * WIDTH).toFixed(1)},${yLeftBreak.toFixed(1)}`);
-      rightPts.unshift(`${(rightStart * WIDTH).toFixed(1)},${yRightBreak.toFixed(1)}`);
+      const yL = pointY(leftEnd, 0);
+      const yR = pointY(rightStart, stepDrop);
+      leftPts.push(`${(leftEnd * WIDTH).toFixed(1)},${yL.toFixed(1)}`);
+      rightPts.unshift(`${(rightStart * WIDTH).toFixed(1)},${yR.toFixed(1)}`);
 
-      if (isFront) {
-        faultLine = {
-          x: config.faultX * WIDTH,
-          y1: Math.max(10, yLeftBreak - 18),
-          y2: Math.min(HEIGHT - 8, yRightBreak + 14),
-        };
-      }
+      faultLine = { x: config.faultX * WIDTH, y1: Math.max(12, yL - 18), y2: Math.min(HEIGHT - 6, yR + 12) };
 
-      lines.push({
+      layers.push({
         key: `l-${i}`,
-        d: `M ${leftPts.join(' L ')}`,
-        stroke: isFront ? 'var(--contour-strong)' : 'var(--contour)',
-        opacity: isFront ? 0.92 : 0.2 + t * 0.56,
-        width: isFront ? 1.4 : isNearFront ? 1.15 : 0.95,
+        area: `M 0,${HEIGHT} L ${leftPts.join(' L ')} L ${(leftEnd * WIDTH).toFixed(1)},${HEIGHT} Z`,
+        strokePath: `M ${leftPts.join(' L ')}`,
+        fill: '#FFD23F',
+        stroke: '#14102B',
       });
-      lines.push({
+      layers.push({
         key: `r-${i}`,
-        d: `M ${rightPts.join(' L ')}`,
-        stroke: isFront ? 'var(--coral)' : 'var(--contour)',
-        opacity: isFront ? 1 : 0.16 + t * 0.42,
-        width: isFront ? 1.65 : 0.95,
-        dashed: !isFront && i === config.count - 2,
+        area: `M ${(rightStart * WIDTH).toFixed(1)},${HEIGHT} L ${rightPts.join(' L ')} L ${WIDTH},${HEIGHT} Z`,
+        strokePath: `M ${rightPts.join(' L ')}`,
+        fill: '#FF8773',
+        stroke: '#14102B',
       });
     } else {
       const pts = [];
@@ -120,24 +116,22 @@ function buildContours(state, pointer) {
         const du = state === 'near' ? 0.72 : 0.34;
         datum = { x: du * WIDTH, y: pointY(du, 0) };
       }
-      lines.push({
+      layers.push({
         key: `c-${i}`,
-        d: `M ${pts.join(' L ')}`,
-        stroke: isFront ? 'var(--contour-strong)' : 'var(--contour)',
-        opacity: isFront ? 0.94 : 0.18 + t * 0.58,
-        width: isFront ? 1.4 : isNearFront ? 1.15 : 0.95,
+        area: `M 0,${HEIGHT} L ${pts.join(' L ')} L ${WIDTH},${HEIGHT} Z`,
+        strokePath: `M ${pts.join(' L ')}`,
+        fill,
+        stroke: '#14102B',
       });
     }
   }
 
-  return { lines, datum, faultLine };
+  return { layers, datum, faultLine };
 }
 
 /**
- * Slim horizon instrument band (<= 30% of first phone screen).
- * Renders layered topographic contour lines that bend gently toward the pointer
- * and an optional "What if I spend $X more?" drag handle that previews live
- * without saving and resets on release or Escape.
+ * Playful Soft Neo-Brutalist Living Horizon card.
+ * Keeps pointer-reactive contours and the live "What if I spend $20 more?" preview slider.
  */
 export function LivingHorizon({
   state = 'calm',
@@ -162,14 +156,10 @@ export function LivingHorizon({
   const currentRef = useRef({ x: 0.5, y: 0.5, strength: 0 });
   const rafRef = useRef(0);
 
-  // Pause animation whenever off-screen
   useEffect(() => {
     const el = bandRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const obs = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.05 },
-    );
+    const obs = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.05 });
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
@@ -217,7 +207,6 @@ export function LivingHorizon({
     };
   }, [inView]);
 
-  // Escape resets any active preview immediately
   useEffect(() => {
     if (!interactive || !onPreviewChange || previewExtra <= 0) return undefined;
     const onKey = (e) => {
@@ -247,14 +236,12 @@ export function LivingHorizon({
     if (!reduced && inView) startLoop();
   };
 
-  // Dragging what-if handle along the horizontal track
   const amountFromClientX = useCallback(
     (clientX) => {
       const rect = trackRef.current?.getBoundingClientRect();
       if (!rect || rect.width <= 0) return 0;
       const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const raw = ratio * maxPreview;
-      return Math.round(raw);
+      return Math.round(ratio * maxPreview);
     },
     [maxPreview],
   );
@@ -265,9 +252,7 @@ export function LivingHorizon({
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setDragging(true);
-    const next = amountFromClientX(e.clientX);
-    // If user starts dragging right at 0, nudge to at least $1 once moved; allow immediate $0 -> move
-    onPreviewChange(next);
+    onPreviewChange(amountFromClientX(e.clientX));
   };
 
   const onHandlePointerMove = (e) => {
@@ -275,7 +260,6 @@ export function LivingHorizon({
     e.preventDefault();
     const next = amountFromClientX(e.clientX);
     onPreviewChange(next);
-    // Gently pull the horizon toward the drag handle as well
     if (!reduced && inView) {
       const rect = trackRef.current?.getBoundingClientRect();
       if (rect && rect.width > 0) {
@@ -312,7 +296,7 @@ export function LivingHorizon({
     }
   };
 
-  const { lines, datum, faultLine } = useMemo(
+  const { layers, datum, faultLine } = useMemo(
     () => buildContours(state, reduced ? { x: 0.5, y: 0.5, strength: 0 } : pointer),
     [state, pointer, reduced],
   );
@@ -320,81 +304,74 @@ export function LivingHorizon({
   const pct = maxPreview > 0 ? Math.max(0, Math.min(100, (previewExtra / maxPreview) * 100)) : 0;
   const isPreview = previewExtra > 0;
 
+  const badgeFill =
+    state === 'over'
+      ? 'bg-[#FF8773]'
+      : state === 'near'
+        ? 'bg-[#FFD23F]'
+        : state === 'neutral'
+          ? 'bg-[#C4A5FF]'
+          : 'bg-[#4CE0C6]';
+
   return (
     <div
       ref={bandRef}
       onPointerMove={handleBandMove}
       onPointerLeave={handleBandLeave}
       style={{ touchAction: 'pan-y' }}
-      className={cx(
-        'relative overflow-hidden border-y border-[var(--line)] bg-[var(--surface)] select-none',
-        className,
-      )}
+      className={cx('neo-card relative overflow-hidden select-none', className)}
     >
-      {/* Top status hairline bar inside the band */}
-      <div className="flex items-center justify-between gap-2 px-3 pt-2.5 sm:px-4">
-        <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide">
-          <span
-            aria-hidden="true"
-            className={cx(
-              'size-1.5 rounded-full',
-              state === 'over'
-                ? 'bg-[var(--coral)]'
-                : state === 'near'
-                  ? 'bg-[var(--contour-strong)]'
-                  : 'bg-[var(--teal)]',
-            )}
-          />
-          <span className={state === 'over' ? 'text-[var(--coral-text)]' : 'text-[var(--ink-2)]'}>
-            {statusLabel}
-          </span>
+      {/* Top status bar */}
+      <div className="flex items-center justify-between gap-2 px-3.5 pt-3 sm:px-4">
+        <span className={cx('neo-pill text-[#14102B]', badgeFill)}>
+          <span aria-hidden="true" className="size-2 rounded-full border border-[#14102B] bg-white" />
+          <span className="font-display">{statusLabel}</span>
         </span>
 
         {isPreview ? (
           <span
             role="status"
             aria-live="polite"
-            className="money shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-semibold bg-[var(--coral)] text-[var(--coral-ink)]"
+            className="money neo-pill shrink-0 whitespace-nowrap bg-[#FF8773] text-[#14102B]"
           >
             Preview +{money(previewExtra, { cents: false })} · not saved
           </span>
         ) : (
-          <span className="text-[11px] text-[var(--muted)]">
+          <span className="font-display text-xs font-bold text-[var(--muted)]">
             {state === 'over'
-              ? 'Threshold crossed'
+              ? 'Over limit'
               : state === 'near'
-                ? 'Approaching daily limit'
+                ? 'Near limit'
                 : state === 'neutral'
-                  ? 'Awaiting budget'
-                  : 'Horizon steady'}
+                  ? 'Set budget'
+                  : 'Smooth sailing'}
           </span>
         )}
       </div>
 
-      {/* Layered contour SVG landscape */}
+      {/* Playful layered contour hills */}
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"
         aria-hidden="true"
         className={cx(
-          'block w-full',
-          compact ? 'h-[88px] sm:h-[104px]' : 'h-[96px] sm:h-[118px] lg:h-[132px]',
+          'mt-1 block w-full',
+          compact ? 'h-[80px] sm:h-[96px]' : 'h-[88px] sm:h-[108px] lg:h-[120px]',
         )}
       >
-        {lines.map((l) => (
-          <path
-            key={l.key}
-            d={l.d}
-            fill="none"
-            stroke={l.stroke}
-            strokeWidth={l.width}
-            strokeOpacity={l.opacity}
-            strokeDasharray={l.dashed ? '4 4' : undefined}
-            vectorEffect="non-scaling-stroke"
-          />
+        {layers.map((l) => (
+          <g key={l.key}>
+            <path d={l.area} fill={l.fill} />
+            <path
+              d={l.strokePath}
+              fill="none"
+              stroke={l.stroke}
+              strokeWidth="2.4"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
         ))}
 
-        {/* Single crisp coral fault marker when over today's limit */}
         {faultLine && (
           <g>
             <line
@@ -402,35 +379,36 @@ export function LivingHorizon({
               y1={faultLine.y1}
               x2={faultLine.x}
               y2={faultLine.y2}
-              stroke="var(--coral)"
-              strokeWidth="1.5"
+              stroke="#14102B"
+              strokeWidth="3"
               vectorEffect="non-scaling-stroke"
             />
-            <circle cx={faultLine.x} cy={faultLine.y1} r="2.8" fill="var(--coral)" />
+            <circle cx={faultLine.x} cy={faultLine.y1} r="5.5" fill="#FF8773" stroke="#14102B" strokeWidth="2.4" />
           </g>
         )}
 
-        {/* Decorative marigold datum point on calm/near horizon */}
         {datum && (
           <circle
             cx={datum.x}
             cy={datum.y}
-            r="2.6"
-            fill="var(--marigold)"
+            r="5.5"
+            fill="#FF9EC4"
+            stroke="#14102B"
+            strokeWidth="2.4"
           />
         )}
       </svg>
 
-      {/* Interactive what-if drag rail */}
+      {/* Chunky tactile what-if drag slider */}
       {interactive && (
-        <div className="border-t border-[var(--line)] px-3 py-1.5 sm:px-4">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
-            <span className="truncate">
+        <div className="border-t-[2.5px] border-[var(--border-ink)] bg-[var(--surface)] px-3.5 py-2 sm:px-4">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink-2)]">
+            <span className="truncate font-display">
               {isPreview
                 ? `What if I spend ${money(previewExtra)} more? Release or Esc.`
                 : 'Drag: What if I spend $20 more?'}
             </span>
-            <span className="money shrink-0 text-[var(--ink-2)]">
+            <span className="money shrink-0 rounded-full border-2 border-[#14102B] bg-[#FFF0D4] px-2 py-0.5 text-[11px] font-bold text-[#14102B]">
               {isPreview ? `+${money(previewExtra)}` : `$0 – $${maxPreview}`}
             </span>
           </div>
@@ -439,25 +417,19 @@ export function LivingHorizon({
             ref={trackRef}
             className="relative mx-4 flex h-11 items-center"
             onPointerDown={(e) => {
-              // Allow clicking/touching anywhere on the rail to begin preview drag immediately
-              if (e.target === e.currentTarget || e.target.dataset?.rail) {
-                onHandlePointerDown(e);
-              }
+              if (e.target === e.currentTarget || e.target.dataset?.rail) onHandlePointerDown(e);
             }}
             onPointerMove={onHandlePointerMove}
             onPointerUp={releaseDrag}
             onPointerCancel={releaseDrag}
           >
-            {/* Thin 1px instrument rail */}
-            <div data-rail="1" className="h-[1.5px] w-full bg-[var(--line-strong)]" />
-            {/* Active coral preview segment */}
+            <div data-rail="1" className="h-3 w-full rounded-full border-2 border-[#14102B] bg-[#FFF8EC]" />
             <div
               data-rail="1"
-              className="pointer-events-none absolute left-0 h-[2.5px] bg-[var(--coral)]"
-              style={{ width: `${pct}%` }}
+              className="pointer-events-none absolute left-0 h-3 rounded-full border-2 border-[#14102B] bg-[#FF8773]"
+              style={{ width: `${Math.max(pct, 0)}%`, opacity: pct > 0 ? 1 : 0 }}
             />
 
-            {/* 44x44 touch target slider handle */}
             <button
               type="button"
               role="slider"
@@ -482,19 +454,17 @@ export function LivingHorizon({
               onBlur={() => {
                 if (previewExtra > 0 && !dragging) onPreviewChange?.(0);
               }}
-              className="group absolute top-0 grid size-11 cursor-grab place-items-center rounded-full active:cursor-grabbing"
+              className="group absolute top-0 grid size-11 cursor-grab place-items-center active:cursor-grabbing"
             >
               <span
                 className={cx(
-                  'grid h-5 w-8 place-items-center rounded-full border transition-transform duration-150',
-                  isPreview
-                    ? 'scale-105 border-[var(--coral)] bg-[var(--coral)] text-[var(--coral-ink)]'
-                    : 'border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] group-hover:scale-105',
+                  'grid h-7 w-9 place-items-center rounded-full border-[2.5px] border-[#14102B] shadow-[2px_2px_0_#14102B] transition-transform duration-100',
+                  isPreview ? 'scale-105 bg-[#FF8773]' : 'bg-[#FFD23F] group-hover:scale-105',
                 )}
               >
-                <span className="flex gap-[2px]" aria-hidden="true">
-                  <span className="h-2 w-[1.2px] bg-current opacity-80" />
-                  <span className="h-2 w-[1.2px] bg-current opacity-80" />
+                <span className="flex gap-[3px]" aria-hidden="true">
+                  <span className="h-2.5 w-[2px] rounded-full bg-[#14102B]" />
+                  <span className="h-2.5 w-[2px] rounded-full bg-[#14102B]" />
                 </span>
               </span>
             </button>

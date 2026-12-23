@@ -3,16 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { Logo, ThemeToggle } from '../components/Layout.jsx';
 import { LivingHorizon } from '../components/LivingHorizon.jsx';
+import { PiggySticker, StarSparkSticker } from '../components/StickerIcons.jsx';
 
-// 6 calm translucent bubbles arranged inside their own bounded strip so they never
-// overlap each other or cover any text at any viewport width.
+// 6 playful thick-outlined candy bubbles in their own dedicated strip (never cover text)
 const BUBBLES = [
-  { id: 'b1', cx: 68, cy: 52, r: 28, ax: 4, ay: 3, sx: 0.42, sy: 0.55, p: 0.2, tint: 'teal' },
-  { id: 'b2', cx: 156, cy: 36, r: 19, ax: 3, ay: 4, sx: 0.51, sy: 0.39, p: 1.4, tint: 'sky' },
-  { id: 'b3', cx: 248, cy: 58, r: 32, ax: 4, ay: 3, sx: 0.34, sy: 0.48, p: 2.6, tint: 'teal' },
-  { id: 'b4', cx: 344, cy: 38, r: 22, ax: 3, ay: 4, sx: 0.46, sy: 0.41, p: 3.9, tint: 'sky' },
-  { id: 'b5', cx: 434, cy: 54, r: 26, ax: 4, ay: 3, sx: 0.38, sy: 0.52, p: 5.1, tint: 'teal' },
-  { id: 'b6', cx: 524, cy: 40, r: 17, ax: 3, ay: 3, sx: 0.49, sy: 0.36, p: 0.9, tint: 'sky' },
+  { id: 'b1', cx: 68, cy: 52, r: 27, ax: 4, ay: 3, sx: 0.42, sy: 0.55, p: 0.2, fill: '#4CE0C6' },
+  { id: 'b2', cx: 156, cy: 38, r: 19, ax: 3, ay: 4, sx: 0.51, sy: 0.39, p: 1.4, fill: '#FFD23F' },
+  { id: 'b3', cx: 248, cy: 56, r: 30, ax: 4, ay: 3, sx: 0.34, sy: 0.48, p: 2.6, fill: '#FF9EC4' },
+  { id: 'b4', cx: 344, cy: 40, r: 22, ax: 3, ay: 4, sx: 0.46, sy: 0.41, p: 3.9, fill: '#C4A5FF' },
+  { id: 'b5', cx: 434, cy: 54, r: 25, ax: 4, ay: 3, sx: 0.38, sy: 0.52, p: 5.1, fill: '#8BE0FF' },
+  { id: 'b6', cx: 524, cy: 42, r: 17, ax: 3, ay: 3, sx: 0.49, sy: 0.36, p: 0.9, fill: '#8EF0B8' },
 ];
 
 function AmbientBubbles({ paused }) {
@@ -23,10 +23,7 @@ function AmbientBubbles({ paused }) {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const obs = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.05 },
-    );
+    const obs = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.05 });
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
@@ -60,25 +57,18 @@ function AmbientBubbles({ paused }) {
     <div
       ref={wrapRef}
       aria-hidden="true"
-      className="overflow-hidden border-b border-[var(--line)] bg-[var(--bg)] px-2 py-2"
+      className="overflow-hidden border-b-[2.5px] border-[#14102B] bg-[#FFF8EC] px-2 py-2"
     >
-      <svg viewBox="0 0 580 100" className="block h-[76px] w-full sm:h-[92px]">
+      <svg viewBox="0 0 580 104" className="block h-[80px] w-full sm:h-[94px]">
         {BUBBLES.map((b, i) => (
           <g key={b.id} ref={(el) => { nodesRef.current[i] = el; }}>
-            <circle
-              cx={b.cx}
-              cy={b.cy}
-              r={b.r}
-              fill="var(--bubble-fill)"
-              stroke={b.tint === 'teal' ? 'var(--bubble-rim)' : 'var(--contour)'}
-              strokeOpacity={b.tint === 'teal' ? 0.95 : 0.45}
-              strokeWidth="1.1"
-            />
+            <circle cx={b.cx + 3} cy={b.cy + 3} r={b.r} fill="#14102B" />
+            <circle cx={b.cx} cy={b.cy} r={b.r} fill={b.fill} stroke="#14102B" strokeWidth="2.6" />
             <path
-              d={`M ${(b.cx - b.r * 0.56).toFixed(1)} ${(b.cy - b.r * 0.34).toFixed(1)} A ${(b.r * 0.72).toFixed(1)} ${(b.r * 0.72).toFixed(1)} 0 0 1 ${(b.cx + b.r * 0.14).toFixed(1)} ${(b.cy - b.r * 0.68).toFixed(1)}`}
+              d={`M ${(b.cx - b.r * 0.54).toFixed(1)} ${(b.cy - b.r * 0.34).toFixed(1)} A ${(b.r * 0.68).toFixed(1)} ${(b.r * 0.68).toFixed(1)} 0 0 1 ${(b.cx + b.r * 0.1).toFixed(1)} ${(b.cy - b.r * 0.66).toFixed(1)}`}
               fill="none"
-              stroke="var(--bubble-highlight)"
-              strokeWidth="1.15"
+              stroke="#FFFFFF"
+              strokeWidth="2.8"
               strokeLinecap="round"
             />
           </g>
@@ -92,61 +82,72 @@ function SampleDashboardPreview({ horizonActive }) {
   return (
     <aside
       aria-label="Sample dashboard preview"
-      className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface)]"
+      className="neo-card-lg relative overflow-visible"
     >
-      {/* Dedicated bubble strip: strictly above text so bubbles never cover content */}
-      <AmbientBubbles paused={horizonActive} />
+      <div className="pointer-events-none absolute -right-3 -top-5 rotate-12">
+        <StarSparkSticker className="size-12" />
+      </div>
 
-      <div className="p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--ink-2)]">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--teal)]" />
-            On track
-          </span>
-          <span className="rounded border border-[var(--line-strong)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-            Sample data
-          </span>
-        </div>
+      <div className="overflow-hidden rounded-[19px]">
+        <AmbientBubbles paused={horizonActive} />
 
-        <div className="mt-4">
-          <p className="section-label">Still spendable today</p>
-          <p className="money mt-1 text-4xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
-            $28.50
-          </p>
-          <p className="mt-1.5 text-xs text-[var(--muted)]">
-            Spent <span className="money font-medium text-[var(--ink-2)]">$11.50</span> of{' '}
-            <span className="money font-medium text-[var(--ink-2)]">$40.00</span> today
-          </p>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-4 border-y border-[var(--line)] py-3">
-          <div>
-            <p className="section-label">Left this month</p>
-            <p className="money mt-1 text-xl font-semibold text-[var(--ink)]">$412.00</p>
+        <div className="p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2 pb-4">
+            <span className="neo-pill bg-[#4CE0C6] text-[#14102B]">
+              <span aria-hidden="true" className="size-2 rounded-full border border-[#14102B] bg-white" />
+              <span className="font-display">On track</span>
+            </span>
+            <span className="neo-pill bg-[#C4A5FF] text-[#14102B] font-display uppercase tracking-wider">
+              Sample data
+            </span>
           </div>
-          <div className="border-l border-[var(--line)] pl-4">
-            <p className="section-label">Next bill due</p>
-            <p className="money mt-1 text-xl font-semibold text-[var(--ink)]">$15.00</p>
-            <p className="truncate text-[11px] text-[var(--muted)]">Phone plan · Dec 25</p>
-          </div>
-        </div>
 
-        <ul className="mt-1 divide-y divide-[var(--line)] text-xs">
-          <li className="flex items-baseline justify-between gap-3 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-[var(--ink)]">Groceries &amp; coffee</p>
-              <p className="text-[11px] text-[var(--muted)]">Food &amp; Drinks · Dec 23</p>
+          <div className="rounded-[18px] border-[2.5px] border-[#14102B] bg-[#FFD23F] p-4 text-[#14102B] shadow-[4px_4px_0_#14102B]">
+            <p className="font-display text-xs font-extrabold uppercase tracking-wider">
+              Still spendable today
+            </p>
+            <p className="money mt-0.5 text-4xl font-extrabold tracking-tight sm:text-5xl">
+              $28.50
+            </p>
+            <p className="mt-1 text-xs font-semibold text-[#14102B]/85">
+              Spent <span className="money font-extrabold">$11.50</span> of{' '}
+              <span className="money font-extrabold">$40.00</span> today
+            </p>
+          </div>
+
+          <div className="mt-3.5 grid grid-cols-2 gap-3">
+            <div className="rounded-[16px] border-[2.5px] border-[#14102B] bg-[#4CE0C6] p-3.5 text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              <p className="font-display text-[11px] font-extrabold uppercase">Left this month</p>
+              <p className="money mt-0.5 text-2xl font-extrabold">$412.00</p>
             </div>
-            <span className="money shrink-0 font-semibold text-[var(--ink)]">−$11.50</span>
-          </li>
-          <li className="flex items-baseline justify-between gap-3 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-[var(--ink)]">Design retainer</p>
-              <p className="text-[11px] text-[var(--muted)]">Freelance · Dec 18</p>
+            <div className="rounded-[16px] border-[2.5px] border-[#14102B] bg-[#FF9EC4] p-3.5 text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              <p className="font-display text-[11px] font-extrabold uppercase">Next bill due</p>
+              <p className="money mt-0.5 text-2xl font-extrabold">$15.00</p>
+              <p className="truncate text-[11px] font-semibold">Phone plan · Dec 25</p>
             </div>
-            <span className="money shrink-0 font-semibold text-[var(--teal)]">+$320.00</span>
-          </li>
-        </ul>
+          </div>
+
+          <ul className="mt-4 divide-y-2 divide-[var(--line-soft)] text-xs">
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-bold text-[var(--ink)]">Groceries &amp; coffee</p>
+                <p className="text-[11px] font-medium text-[var(--muted)]">Food &amp; Drinks · Dec 23</p>
+              </div>
+              <span className="money shrink-0 rounded-full border-2 border-[#14102B] bg-[#FFF0D4] px-2.5 py-0.5 font-extrabold text-[#14102B]">
+                −$11.50
+              </span>
+            </li>
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-bold text-[var(--ink)]">Design retainer</p>
+                <p className="text-[11px] font-medium text-[var(--muted)]">Freelance · Dec 18</p>
+              </div>
+              <span className="money shrink-0 rounded-full border-2 border-[#14102B] bg-[#8EF0B8] px-2.5 py-0.5 font-extrabold text-[#14102B]">
+                +$320.00
+              </span>
+            </li>
+          </ul>
+        </div>
       </div>
     </aside>
   );
@@ -193,33 +194,35 @@ export default function Auth({ mode = 'login' }) {
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
-      {/* Top chrome */}
-      <header className="border-b border-[var(--line)] bg-[var(--bg)]">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 lg:h-16">
+    <div className="min-h-dvh text-[var(--ink)]">
+      <header className="border-b-[3px] border-[var(--border-ink)] bg-[var(--bg)]">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Logo />
           <ThemeToggle />
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-12 pt-5 sm:px-6 lg:pt-8">
-        {/* Slim Living Horizon */}
+      <main className="mx-auto max-w-5xl px-4 pb-14 pt-6 sm:px-6 lg:pt-8">
         <LivingHorizon
           state="calm"
           statusLabel="On track"
           compact
           onPointerActivity={setHorizonActive}
-          className="mb-7 lg:mb-10"
+          className="mb-8"
         />
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-          {/* Form column */}
-          <section className="animate-rise lg:col-span-5">
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-              {isRegister ? 'Create your account' : 'Sign in'}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+          {/* Playful neo-brutalist form card with peeking piggy sticker */}
+          <section className="neo-card-lg animate-rise relative p-6 sm:p-7 lg:col-span-5">
+            <div className="pointer-events-none absolute -right-3 -top-6 rotate-6">
+              <PiggySticker className="size-14" />
+            </div>
+
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--ink)] sm:text-4xl">
+              {isRegister ? 'Create account' : 'Sign in'}
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-2)]">
-              SmartSpend turns your monthly budget, upcoming bills, and daily spending into one calm number.
+            <p className="mt-2 text-sm font-medium leading-relaxed text-[var(--ink-2)]">
+              SmartSpend turns your monthly budget, upcoming bills, and daily spending into one clear number.
             </p>
 
             <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
@@ -271,17 +274,13 @@ export default function Auth({ mode = 'login' }) {
               {error && (
                 <p
                   role="alert"
-                  className="border-l-2 border-[var(--coral)] bg-[var(--coral-soft)] px-3 py-2.5 text-sm font-medium text-[var(--coral-text)]"
+                  className="rounded-xl border-2 border-[#14102B] bg-[#FF8773] px-3.5 py-2.5 text-sm font-bold text-[#14102B]"
                 >
                   {error}
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={busy}
-                className="btn-instrument-coral w-full"
-              >
+              <button type="submit" disabled={busy} className="btn-instrument-coral w-full">
                 {busy
                   ? isRegister
                     ? 'Creating account…'
@@ -298,20 +297,20 @@ export default function Auth({ mode = 'login' }) {
                   type="button"
                   onClick={tryDemo}
                   disabled={busy}
-                  className="btn-instrument-line w-full"
+                  className="btn-instrument-line w-full bg-[#4CE0C6] text-[#14102B] hover:bg-[#3FD3B9]"
                 >
                   Try the demo account
                 </button>
               </div>
             )}
 
-            <p className="mt-6 border-t border-[var(--line)] pt-5 text-sm text-[var(--muted)]">
+            <p className="mt-5 border-t-2 border-[var(--line-soft)] pt-4 text-sm font-medium text-[var(--muted)]">
               {isRegister ? (
                 <>
                   Already have an account?{' '}
                   <Link
                     to="/login"
-                    className="inline-flex min-h-[44px] items-center font-medium text-[var(--ink)] underline underline-offset-4"
+                    className="inline-flex min-h-[44px] items-center font-display font-bold text-[var(--ink)] underline decoration-2 underline-offset-4"
                   >
                     Sign in
                   </Link>
@@ -321,7 +320,7 @@ export default function Auth({ mode = 'login' }) {
                   New to SmartSpend?{' '}
                   <Link
                     to="/register"
-                    className="inline-flex min-h-[44px] items-center font-medium text-[var(--ink)] underline underline-offset-4"
+                    className="inline-flex min-h-[44px] items-center font-display font-bold text-[var(--ink)] underline decoration-2 underline-offset-4"
                   >
                     Create an account
                   </Link>
@@ -330,7 +329,6 @@ export default function Auth({ mode = 'login' }) {
             </p>
           </section>
 
-          {/* Sample dashboard preview column */}
           <div className="lg:col-span-7">
             <SampleDashboardPreview horizonActive={horizonActive} />
           </div>

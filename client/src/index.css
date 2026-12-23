@@ -1,134 +1,108 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: "Baloo 2", system-ui, sans-serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 
-  /* Legacy aliases kept so untouched pages stay readable until Phase 4 */
-  --color-canvas: #EAF4F8;
-  --color-ink: #0A363A;
-  --color-ink-2: #1F4B4F;
-  --color-ink-3: #3F6368;
-  --color-line: #BDD5DD;
+  /* Legacy aliases mapped to playful neo-brutalist cream & ink */
+  --color-canvas: #FFF8EC;
+  --color-ink: #14102B;
+  --color-ink-2: #2C254B;
+  --color-ink-3: #4B4468;
+  --color-line: #14102B;
 
-  --color-brand-50: #E4F2F4;
-  --color-brand-100: #C6E3E7;
-  --color-brand-400: #3E8E92;
-  --color-brand-500: #1D6E73;
-  --color-brand-600: #0F5358;
-  --color-brand-700: #0A363A;
-  --color-brand-900: #061417;
+  --color-brand-50: #E2FBF5;
+  --color-brand-100: #B8F5E8;
+  --color-brand-400: #4CE0C6;
+  --color-brand-500: #2EC4B6;
+  --color-brand-600: #1FA89B;
+  --color-brand-700: #14102B;
+  --color-brand-900: #14102B;
 
-  --color-accent: #E47A5E;
-  --color-danger: #B84228;
+  --color-accent: #FFD23F;
+  --color-danger: #FF6B5B;
 }
 
 :root {
   color-scheme: light;
 
-  /* Light: pale sky background, deep teal ink */
-  --bg: #EAF4F8;
-  --surface: #F6FBFD;
-  --surface-alt: #DFEEF3;
-  --ink: #0A363A;
-  --ink-2: #1F4B4F;
-  --muted: #3F6368;
-  --line: #BDD5DD;
-  --line-strong: #8EB2BE;
+  /* Soft / Playful Neo-Brutalism on warm cream */
+  --bg: #FFF8EC;
+  --surface: #FFFFFF;
+  --surface-alt: #FFF0D4;
+  --ink: #14102B;
+  --ink-2: #2C254B;
+  --muted: #4B4468;
 
-  /* Signal & accent */
-  --teal: #0F5358;
-  --teal-soft: #D7EAEF;
-  --coral: #E47A5E;
-  --coral-ink: #081D1F;
-  --coral-text: #A93A21;
-  --coral-soft: #F9E5DF;
-  --marigold: #D69A22; /* decorative only */
+  /* Thick ink border & zero-blur hard shadow */
+  --border-ink: #14102B;
+  --line: #14102B;
+  --line-soft: #E5D8C1;
+  --line-strong: #14102B;
+  --shadow-color: #14102B;
 
-  /* Horizon contours & bubbles */
-  --contour: #4A828B;
-  --contour-strong: #0F4E54;
-  --bubble-fill: rgba(20, 108, 115, 0.11);
-  --bubble-rim: rgba(15, 78, 84, 0.36);
-  --bubble-highlight: rgba(255, 255, 255, 0.72);
-  --bubble-teal-core: rgba(24, 122, 130, 0.08);
-  --bubble-teal-edge: rgba(15, 83, 88, 0.18);
-  --bubble-sky-core: rgba(82, 152, 174, 0.08);
-  --bubble-sky-edge: rgba(60, 124, 146, 0.19);
-  --bubble-over-core: rgba(228, 122, 94, 0.08);
-  --bubble-over-edge: rgba(228, 122, 94, 0.2);
-  --focus: #0A363A;
+  /* Vibrant flat candy palette */
+  --neo-yellow: #FFD23F;
+  --neo-teal: #4CE0C6;
+  --neo-pink: #FF9EC4;
+  --neo-purple: #C4A5FF;
+  --neo-coral: #FF8773;
+  --neo-sky: #8BE0FF;
+  --neo-mint: #8EF0B8;
+
+  /* Semantic aliases */
+  --teal: #179A8B;
+  --teal-soft: #D7F8F1;
+  --coral: #FF8773;
+  --coral-ink: #14102B;
+  --coral-text: #C4321E;
+  --coral-soft: #FFE4DF;
+  --marigold: #FFD23F;
+
+  /* Horizon & bubble fills */
+  --contour: #4CE0C6;
+  --contour-strong: #14102B;
+  --bubble-highlight: #FFFFFF;
+  --focus: #14102B;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-    /* Dark: near-black teal background, pale sky lines & text */
-    --bg: #061417;
-    --surface: #0B1E22;
-    --surface-alt: #10282D;
-    --ink: #E6F4F7;
-    --ink-2: #C1DCE2;
-    --muted: #8DB1B9;
-    --line: #1E3B42;
-    --line-strong: #35606A;
-
-    --teal: #7EC8C3;
-    --teal-soft: #102D33;
-    --coral: #E57A5C;
-    --coral-ink: #061417;
-    --coral-text: #F08A6D;
-    --coral-soft: #2B1A17;
-    --marigold: #E2AD3B; /* decorative only */
-
-    --contour: #6EA4B2;
-    --contour-strong: #B6DFE8;
-    --bubble-fill: rgba(130, 206, 214, 0.11);
-    --bubble-rim: rgba(169, 224, 232, 0.38);
-    --bubble-highlight: rgba(230, 246, 250, 0.55);
-    --bubble-teal-core: rgba(126, 200, 195, 0.09);
-    --bubble-teal-edge: rgba(126, 200, 195, 0.22);
-    --bubble-sky-core: rgba(164, 216, 230, 0.08);
-    --bubble-sky-edge: rgba(140, 202, 220, 0.2);
-    --bubble-over-core: rgba(229, 122, 92, 0.09);
-    --bubble-over-edge: rgba(229, 122, 92, 0.22);
-    --focus: #B6DFE8;
-  }
-}
-
+/* Playful dark-ink theme when toggled */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #061417;
-  --surface: #0B1E22;
-  --surface-alt: #10282D;
-  --ink: #E6F4F7;
-  --ink-2: #C1DCE2;
-  --muted: #8DB1B9;
-  --line: #1E3B42;
-  --line-strong: #35606A;
+  --bg: #1B1536;
+  --surface: #251E47;
+  --surface-alt: #31285C;
+  --ink: #FFF8EC;
+  --ink-2: #E7DFF8;
+  --muted: #BEB5DF;
 
-  --teal: #7EC8C3;
-  --teal-soft: #102D33;
-  --coral: #E57A5C;
-  --coral-ink: #061417;
-  --coral-text: #F08A6D;
-  --coral-soft: #2B1A17;
-  --marigold: #E2AD3B; /* decorative only */
+  --border-ink: #0C091B;
+  --line: #0C091B;
+  --line-soft: #3E356E;
+  --line-strong: #0C091B;
+  --shadow-color: #0C091B;
 
-  --contour: #6EA4B2;
-  --contour-strong: #B6DFE8;
-  --bubble-fill: rgba(130, 206, 214, 0.11);
-  --bubble-rim: rgba(169, 224, 232, 0.38);
-  --bubble-highlight: rgba(230, 246, 250, 0.55);
-  --bubble-teal-core: rgba(126, 200, 195, 0.09);
-  --bubble-teal-edge: rgba(126, 200, 195, 0.22);
-  --bubble-sky-core: rgba(164, 216, 230, 0.08);
-  --bubble-sky-edge: rgba(140, 202, 220, 0.2);
-  --bubble-over-core: rgba(229, 122, 92, 0.09);
-  --bubble-over-edge: rgba(229, 122, 92, 0.22);
-  --focus: #B6DFE8;
+  --neo-yellow: #FFD23F;
+  --neo-teal: #4CE0C6;
+  --neo-pink: #FF9EC4;
+  --neo-purple: #C4A5FF;
+  --neo-coral: #FF8773;
+  --neo-sky: #8BE0FF;
+  --neo-mint: #8EF0B8;
+
+  --teal: #4CE0C6;
+  --teal-soft: #1F4D4A;
+  --coral: #FF8773;
+  --coral-ink: #14102B;
+  --coral-text: #FF9988;
+  --coral-soft: #4A242B;
+  --marigold: #FFD23F;
+
+  --contour: #4CE0C6;
+  --contour-strong: #FFD23F;
+  --bubble-highlight: #FFFFFF;
+  --focus: #FFD23F;
 }
 
 @layer base {
@@ -138,7 +112,9 @@
   }
   body {
     font-family: var(--font-sans);
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -151,23 +127,60 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
-  .bubble-node:focus-visible circle {
+  .bubble-node:focus-visible circle.bubble-main {
     stroke: var(--focus);
-    stroke-width: 2.25;
+    stroke-width: 4;
   }
 }
 
-/* Tabular money figures use Bricolage Grotesque (OpenType tnum verified for Vietnamese + aligned digits) */
+/* Chunky rounded tabular money figures */
 .money {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-/* Instrument buttons & controls (100-200ms response, 44px touch targets) */
+/* Core Soft Neo-Brutalist primitives */
+.neo-card {
+  background: var(--surface);
+  color: var(--ink);
+  border: 3px solid var(--border-ink);
+  border-radius: 20px;
+  box-shadow: 5px 5px 0 var(--shadow-color);
+}
+
+.neo-card-lg {
+  background: var(--surface);
+  color: var(--ink);
+  border: 3px solid var(--border-ink);
+  border-radius: 22px;
+  box-shadow: 6px 6px 0 var(--shadow-color);
+}
+
+/* Candy-filled cards always use dark #14102B ink for crisp AAA contrast */
+.neo-fill-yellow { background: var(--neo-yellow); color: #14102B; }
+.neo-fill-teal   { background: var(--neo-teal);   color: #14102B; }
+.neo-fill-purple { background: var(--neo-purple); color: #14102B; }
+.neo-fill-pink   { background: var(--neo-pink);   color: #14102B; }
+.neo-fill-coral  { background: var(--neo-coral);  color: #14102B; }
+.neo-fill-sky    { background: var(--neo-sky);    color: #14102B; }
+.neo-fill-mint   { background: var(--neo-mint);   color: #14102B; }
+
+.neo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
 .btn-instrument-coral {
   display: inline-flex;
   align-items: center;
@@ -175,21 +188,26 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0 1.25rem;
-  border-radius: 0.5rem;
-  background: var(--coral);
-  color: var(--coral-ink);
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: opacity 140ms ease, transform 140ms ease;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--neo-coral);
+  color: #14102B;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--shadow-color);
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
 }
 .btn-instrument-coral:hover:not(:disabled) {
-  opacity: 0.92;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--shadow-color);
 }
 .btn-instrument-coral:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--shadow-color);
 }
 .btn-instrument-coral:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -200,55 +218,64 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0 1rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--line-strong);
-  background: transparent;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--shadow-color);
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
 }
 .btn-instrument-line:hover:not(:disabled) {
   background: var(--surface-alt);
-  border-color: var(--ink-2);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow-color);
 }
 .btn-instrument-line:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shadow-color);
 }
 
 .input-instrument {
   width: 100%;
-  min-height: 44px;
-  padding: 0.625rem 0.875rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--line-strong);
+  min-height: 46px;
+  padding: 0.625rem 0.9rem;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.9375rem;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  font-weight: 500;
+  box-shadow: 3px 3px 0 var(--shadow-color);
+  transition: transform 110ms ease, box-shadow 110ms ease;
 }
 .input-instrument::placeholder {
   color: var(--muted);
 }
 .input-instrument:focus {
-  border-color: var(--ink);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow-color);
 }
 
 .section-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-/* Legacy helpers kept for Phase 4 pages */
+/* Legacy helpers upgraded to Soft Neo-Brutalism so ALL pages match immediately */
 @layer components {
   .card {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
     color: var(--ink);
+    border: 3px solid var(--border-ink);
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 var(--shadow-color);
   }
   .btn {
     display: inline-flex;
@@ -257,16 +284,20 @@
     gap: 0.5rem;
     min-height: 44px;
     padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    transition: background-color 140ms ease, opacity 140ms ease, transform 140ms ease;
+    border: 2.5px solid var(--border-ink);
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 var(--shadow-color);
+    transition: transform 110ms ease, box-shadow 110ms ease;
   }
   .btn:active:not(:disabled) {
-    transform: scale(0.985);
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.55;
     cursor: not-allowed;
   }
   .btn-primary {
@@ -275,16 +306,24 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--coral);
-    color: var(--coral-ink);
-    transition: opacity 140ms ease, transform 140ms ease;
+    padding: 0.5rem 1.15rem;
+    border: 2.5px solid var(--border-ink);
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    background: var(--neo-teal);
+    color: #14102B;
+    box-shadow: 4px 4px 0 var(--shadow-color);
+    transition: transform 110ms ease, box-shadow 110ms ease;
   }
   .btn-primary:hover:not(:disabled) {
-    opacity: 0.92;
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--shadow-color);
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--shadow-color);
   }
   .btn-secondary {
     display: inline-flex;
@@ -293,13 +332,15 @@
     gap: 0.5rem;
     min-height: 44px;
     padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    border: 1px solid var(--line-strong);
+    border: 2.5px solid var(--border-ink);
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
     background: var(--surface);
     color: var(--ink);
-    transition: background-color 140ms ease;
+    box-shadow: 3px 3px 0 var(--shadow-color);
+    transition: transform 110ms ease, box-shadow 110ms ease;
   }
   .btn-secondary:hover:not(:disabled) {
     background: var(--surface-alt);
@@ -311,11 +352,11 @@
     gap: 0.5rem;
     min-height: 44px;
     padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
+    border-radius: 12px;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--ink-2);
-    transition: background-color 140ms ease;
+    transition: background-color 110ms ease;
   }
   .btn-ghost:hover:not(:disabled) {
     background: var(--surface-alt);
@@ -327,91 +368,93 @@
     gap: 0.5rem;
     min-height: 44px;
     padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--coral);
-    color: var(--coral-ink);
+    border: 2.5px solid var(--border-ink);
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    background: var(--neo-coral);
+    color: #14102B;
+    box-shadow: 3px 3px 0 var(--shadow-color);
   }
   .input {
     width: 100%;
     min-height: 44px;
-    border-radius: 0.5rem;
-    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    border: 2.5px solid var(--border-ink);
     background: var(--surface);
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
     color: var(--ink);
-    transition: border-color 140ms ease;
+    box-shadow: 3px 3px 0 var(--shadow-color);
   }
   .label {
     display: block;
     margin-bottom: 0.375rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink);
   }
   .badge {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
+    border: 2px solid var(--border-ink);
     border-radius: 9999px;
-    padding: 0.125rem 0.5rem;
+    padding: 0.125rem 0.6rem;
     font-size: 0.75rem;
-    font-weight: 500;
+    font-weight: 700;
   }
   .hero-surface {
-    background: var(--surface);
-    color: var(--ink);
-    border: 1px solid var(--line);
+    background: var(--neo-yellow);
+    color: #14102B;
+    border: 3px solid var(--border-ink);
+    border-radius: 22px;
+    box-shadow: 6px 6px 0 var(--shadow-color);
   }
   .pill-tabs {
     display: inline-flex;
     gap: 0.25rem;
-    border-radius: 0.5rem;
-    background: var(--surface-alt);
+    border: 2.5px solid var(--border-ink);
+    border-radius: 14px;
+    background: var(--surface);
     padding: 0.25rem;
+    box-shadow: 3px 3px 0 var(--shadow-color);
   }
   .pill-tab {
-    border-radius: 0.375rem;
-    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    padding: 0.45rem 0.8rem;
+    font-family: var(--font-display);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--muted);
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color 110ms ease, color 110ms ease;
   }
   .pill-tab-active {
-    background: var(--surface);
-    color: var(--ink);
+    background: var(--neo-yellow);
+    color: #14102B;
+    border: 2px solid var(--border-ink);
   }
 }
 
-/* Page entrance (< 300ms) */
 @keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .animate-rise {
   animation: page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Subtle loading shimmer without glare */
 @keyframes pulse-quiet {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.85; }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
 }
 .skeleton-bar {
   background: var(--surface-alt);
-  animation: pulse-quiet 1.6s ease-in-out infinite;
+  animation: pulse-quiet 1.4s ease-in-out infinite;
 }
 
-/* Suppress color transitions during an explicit light/dark theme toggle so surfaces switch atomically */
 .theme-switching *,
 .theme-switching *::before,
 .theme-switching *::after {

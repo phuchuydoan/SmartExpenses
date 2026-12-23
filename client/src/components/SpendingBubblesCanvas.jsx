@@ -3,6 +3,8 @@ import { forceCollide, forceSimulation, forceX, forceY } from 'd3-force';
 import { money } from '../lib/format.js';
 import { layoutRadii } from '../lib/bubbles.js';
 
+const CANDY_FILLS = ['#4CE0C6', '#FFD23F', '#C4A5FF', '#FF9EC4', '#8BE0FF', '#8EF0B8'];
+
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia
@@ -25,11 +27,9 @@ function truncateLabel(name, maxChars) {
 }
 
 /**
- * Interactive SVG bubble field powered by d3-force (lazy-loaded only when rendered).
- * - Non-overlapping guaranteed via forceCollide + wall containment
- * - Direct DOM transform updates for smooth 60fps
- * - Pauses off-screen (IntersectionObserver), when `paused` is true, or under prefers-reduced-motion
- * - Touch drag uses touch-action: none only on the bubbles so vertical page scrolling is never blocked
+ * Playful Soft Neo-Brutalist d3-force bubble field (lazy-loaded).
+ * Thick #14102B outlines, zero-blur hard offset drop shadows, flat candy fills,
+ * zero overlap, zero-latency drag, off-screen pause, and reduced-motion support.
  */
 export default function SpendingBubblesCanvas({
   items,
@@ -45,17 +45,16 @@ export default function SpendingBubblesCanvas({
   const nodesRef = useRef([]);
   const dragRef = useRef(null);
 
-  const [size, setSize] = useState({ width: 343, height: 300 });
+  const [size, setSize] = useState({ width: 343, height: 310 });
   const [inView, setInView] = useState(true);
   const [draggingId, setDraggingId] = useState(null);
 
-  // Measure container width responsively
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return undefined;
     const update = () => {
       const w = Math.max(280, Math.round(el.clientWidth));
-      const h = w < 480 ? 310 : w < 768 ? 330 : 350;
+      const h = w < 480 ? 320 : w < 768 ? 340 : 360;
       setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
     };
     update();
@@ -65,14 +64,10 @@ export default function SpendingBubblesCanvas({
     return () => ro.disconnect();
   }, []);
 
-  // Pause simulation whenever scrolled off-screen
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const obs = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.05 },
-    );
+    const obs = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.05 });
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
@@ -82,7 +77,6 @@ export default function SpendingBubblesCanvas({
     [items, size.width, size.height],
   );
 
-  // Initialize and run d3-force layout
   useEffect(() => {
     const { width, height } = size;
     if (!bubbles.length || width <= 0 || height <= 0) return undefined;
@@ -98,15 +92,15 @@ export default function SpendingBubblesCanvas({
       return {
         ...b,
         phase: idx * 1.37 + 0.4,
-        x: prev ? Math.max(b.r + 8, Math.min(width - b.r - 8, prev.x)) : cx + Math.cos(angle) * spread,
-        y: prev ? Math.max(b.r + 8, Math.min(height - b.r - 8, prev.y)) : cy + Math.sin(angle) * spread * 0.75,
+        x: prev ? Math.max(b.r + 12, Math.min(width - b.r - 12, prev.x)) : cx + Math.cos(angle) * spread,
+        y: prev ? Math.max(b.r + 12, Math.min(height - b.r - 12, prev.y)) : cy + Math.sin(angle) * spread * 0.75,
         vx: 0,
         vy: 0,
       };
     });
     nodesRef.current = nodes;
 
-    const pad = 10;
+    const pad = 12;
     const clampPositions = () => {
       for (const n of nodes) {
         const minX = n.r + pad;
@@ -123,20 +117,17 @@ export default function SpendingBubblesCanvas({
     const paint = () => {
       for (const n of nodes) {
         const el = nodeElsRef.current.get(n.id);
-        if (el) {
-          el.setAttribute('transform', `translate(${n.x.toFixed(2)}, ${n.y.toFixed(2)})`);
-        }
+        if (el) el.setAttribute('transform', `translate(${n.x.toFixed(2)}, ${n.y.toFixed(2)})`);
       }
     };
 
     const sim = forceSimulation(nodes)
       .force('x', forceX(cx).strength(0.045))
       .force('y', forceY(cy).strength(0.06))
-      .force('collide', forceCollide((d) => d.r + 5).strength(1).iterations(4))
+      .force('collide', forceCollide((d) => d.r + 7).strength(1).iterations(4))
       .velocityDecay(0.32)
       .stop();
 
-    // Settle initial non-overlapping arrangement synchronously before first paint
     for (let i = 0; i < 140; i += 1) {
       sim.tick();
       clampPositions();
@@ -145,7 +136,6 @@ export default function SpendingBubblesCanvas({
 
     simRef.current = sim;
 
-    // Under prefers-reduced-motion, keep bubbles completely still after static packing
     if (reduced) {
       return () => {
         sim.stop();
@@ -164,7 +154,6 @@ export default function SpendingBubblesCanvas({
       const t = (now - start) / 1000;
       const isDragging = Boolean(dragRef.current);
 
-      // Calm ambient drift force (skipped for actively dragged bubble)
       for (const n of nodes) {
         if (n.fx != null) continue;
         n.vx += Math.sin(t * 0.55 + n.phase) * 0.018;
@@ -179,9 +168,7 @@ export default function SpendingBubblesCanvas({
       raf = requestAnimationFrame(step);
     };
 
-    if (inView && !paused) {
-      raf = requestAnimationFrame(step);
-    }
+    if (inView && !paused) raf = requestAnimationFrame(step);
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
@@ -229,7 +216,7 @@ export default function SpendingBubblesCanvas({
     if (dist >= 6) d.moved = true;
 
     const pt = toSvgCoords(e.clientX, e.clientY);
-    const pad = 10;
+    const pad = 12;
     const nx = Math.max(node.r + pad, Math.min(size.width - node.r - pad, pt.x + d.offsetX));
     const ny = Math.max(node.r + pad, Math.min(size.height - node.r - pad, pt.y + d.offsetY));
     node.fx = nx;
@@ -237,7 +224,6 @@ export default function SpendingBubblesCanvas({
     node.x = nx;
     node.y = ny;
 
-    // Tick collision resolution immediately so dragging feels zero-latency and neighbors never overlap
     if (simRef.current) {
       simRef.current.alpha(0.32);
       for (let i = 0; i < (reduced ? 6 : 2); i += 1) simRef.current.tick();
@@ -278,7 +264,7 @@ export default function SpendingBubblesCanvas({
     <div
       ref={wrapRef}
       style={{ touchAction: 'pan-y' }}
-      className="relative w-full overflow-hidden border-b border-[var(--line)] bg-[var(--surface)] select-none"
+      className="relative w-full overflow-hidden border-y-[2.5px] border-[var(--border-ink)] bg-[var(--bg)] select-none"
     >
       <svg
         ref={svgRef}
@@ -292,40 +278,14 @@ export default function SpendingBubblesCanvas({
           if (e.target === svgRef.current) onSelect(null);
         }}
       >
-        <defs>
-          <radialGradient id="ss-bubble-teal" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="var(--bubble-teal-core)" />
-            <stop offset="100%" stopColor="var(--bubble-teal-edge)" />
-          </radialGradient>
-          <radialGradient id="ss-bubble-sky" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="var(--bubble-sky-core)" />
-            <stop offset="100%" stopColor="var(--bubble-sky-edge)" />
-          </radialGradient>
-          <radialGradient id="ss-bubble-over" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="var(--bubble-over-core)" />
-            <stop offset="100%" stopColor="var(--bubble-over-edge)" />
-          </radialGradient>
-        </defs>
-
-        {bubbles.map((b) => {
+        {bubbles.map((b, idx) => {
           const isSelected = selectedId === b.id;
           const isDragging = draggingId === b.id;
-          const fill = b.overBudget
-            ? 'url(#ss-bubble-over)'
-            : b.tone === 'teal'
-              ? 'url(#ss-bubble-teal)'
-              : 'url(#ss-bubble-sky)';
-          const stroke = b.overBudget
-            ? 'var(--coral)'
-            : isSelected
-              ? 'var(--ink)'
-              : b.tone === 'teal'
-                ? 'var(--bubble-rim)'
-                : 'var(--contour)';
-          const maxChars = b.r >= 62 ? 15 : b.r >= 46 ? 11 : b.r >= 34 ? 8 : 6;
+          const fill = b.overBudget ? '#FF8773' : CANDY_FILLS[idx % CANDY_FILLS.length];
+          const maxChars = b.r >= 62 ? 14 : b.r >= 46 ? 11 : b.r >= 34 ? 8 : 6;
           const showOverTextInside = b.overBudget && b.r >= 44;
           const showNameInside = b.r >= 26;
-          const amountFont = b.r >= 58 ? 15 : b.r >= 42 ? 13 : b.r >= 32 ? 11.5 : 10.5;
+          const amountFont = b.r >= 58 ? 16 : b.r >= 42 ? 14 : b.r >= 32 ? 12 : 11;
           const nameFont = b.r >= 58 ? 11.5 : b.r >= 34 ? 10.5 : 9;
 
           const ariaLabel = [
@@ -364,54 +324,53 @@ export default function SpendingBubblesCanvas({
               onKeyDown={(e) => handleKeyDown(b, e)}
               className="bubble-node"
             >
-              {/* Over-budget outer coral halo ring */}
-              {b.overBudget && (
-                <circle
-                  r={b.r + 3.5}
-                  fill="none"
-                  stroke="var(--coral)"
-                  strokeWidth="1"
-                  strokeOpacity="0.65"
-                  strokeDasharray="3 3"
-                />
-              )}
-
-              {/* Selection hairline ring */}
-              {isSelected && (
-                <circle
-                  r={b.r + (b.overBudget ? 7 : 4.5)}
-                  fill="none"
-                  stroke="var(--ink)"
-                  strokeWidth="1.25"
-                />
-              )}
-
-              {/* Main translucent bubble */}
+              {/* Zero-blur hard neo-brutalist offset shadow */}
               <circle
+                cx={isDragging ? 2 : 4}
+                cy={isDragging ? 2 : 4}
                 r={b.r}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={b.overBudget ? 2 : isSelected ? 1.6 : 1.15}
+                fill="#14102B"
+                pointerEvents="none"
               />
 
-              {/* Subtle top-left specular crescent highlight */}
+              {/* Outer dashed ring for over-budget or selected state */}
+              {(b.overBudget || isSelected) && (
+                <circle
+                  r={b.r + 5}
+                  fill="none"
+                  stroke={b.overBudget ? '#FF6B5B' : '#14102B'}
+                  strokeWidth="2.5"
+                  strokeDasharray={isSelected ? undefined : '5 4'}
+                  pointerEvents="none"
+                />
+              )}
+
+              {/* Flat vibrant sticker circle with thick #14102B border */}
+              <circle
+                className="bubble-main"
+                r={b.r}
+                fill={fill}
+                stroke="#14102B"
+                strokeWidth="2.8"
+              />
+
+              {/* Cartoon white shine arc */}
               <path
-                d={`M ${(-b.r * 0.58).toFixed(1)} ${(-b.r * 0.34).toFixed(1)} A ${(b.r * 0.72).toFixed(1)} ${(b.r * 0.72).toFixed(1)} 0 0 1 ${(b.r * 0.16).toFixed(1)} ${(-b.r * 0.68).toFixed(1)}`}
+                d={`M ${(-b.r * 0.56).toFixed(1)} ${(-b.r * 0.34).toFixed(1)} A ${(b.r * 0.68).toFixed(1)} ${(b.r * 0.68).toFixed(1)} 0 0 1 ${(b.r * 0.1).toFixed(1)} ${(-b.r * 0.66).toFixed(1)}`}
                 fill="none"
-                stroke="var(--bubble-highlight)"
-                strokeWidth="1.2"
+                stroke="#FFFFFF"
+                strokeWidth="3"
                 strokeLinecap="round"
                 pointerEvents="none"
               />
 
-              {/* Crisp text inside bubble */}
               {showNameInside && (
                 <text
                   y={showOverTextInside ? -11 : -4}
                   textAnchor="middle"
-                  fill="var(--ink)"
+                  fill="#14102B"
                   fontSize={nameFont}
-                  fontWeight="500"
+                  fontWeight="700"
                   fontFamily="var(--font-sans)"
                   pointerEvents="none"
                 >
@@ -420,11 +379,11 @@ export default function SpendingBubblesCanvas({
               )}
 
               <text
-                y={showNameInside ? (showOverTextInside ? 6 : 12) : 4}
+                y={showNameInside ? (showOverTextInside ? 6 : 13) : 4}
                 textAnchor="middle"
-                fill={b.overBudget ? 'var(--coral-text)' : 'var(--ink)'}
+                fill="#14102B"
                 fontSize={amountFont}
-                fontWeight="600"
+                fontWeight="800"
                 className="money"
                 pointerEvents="none"
               >
@@ -435,25 +394,24 @@ export default function SpendingBubblesCanvas({
                 <text
                   y={21}
                   textAnchor="middle"
-                  fill="var(--coral-text)"
+                  fill="#14102B"
                   fontSize="9.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-sans)"
+                  fontWeight="800"
+                  fontFamily="var(--font-display)"
                   pointerEvents="none"
                 >
                   Over budget
                 </text>
               )}
 
-              {/* Compact over-budget caption right below small bubbles so words are always visible */}
               {b.overBudget && !showOverTextInside && (
                 <text
-                  y={b.r + 13}
+                  y={b.r + 16}
                   textAnchor="middle"
-                  fill="var(--coral-text)"
-                  fontSize="9.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-sans)"
+                  fill="#C4321E"
+                  fontSize="10"
+                  fontWeight="800"
+                  fontFamily="var(--font-display)"
                   pointerEvents="none"
                 >
                   Over budget
