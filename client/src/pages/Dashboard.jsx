@@ -1,208 +1,459 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../lib/auth.jsx';
+import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useApi } from '../lib/hooks.jsx';
-import { formatDate, formatLongDate, money } from '../lib/format.js';
-import { weatherFromPlan } from '../lib/weather.js';
-import { WeatherBand } from '../components/WeatherBand.jsx';
+import { cx, formatDate, money } from '../lib/format.js';
+import { computeHorizonState } from '../lib/weather.js';
+import { LivingHorizon } from '../components/LivingHorizon.jsx';
 
-function Money({ value, sign }) {
-  const n = Number(value ?? 0);
-  const prefix = sign === 'income' ? '+' : sign === 'expense' || sign === 'savings' ? '−' : '';
-  return <span className="money">{prefix}{money(Math.abs(n))}</span>;
+function signedAmount(t) {
+  const n = Math.abs(Number(t.amount) || 0);
+  if (t.type === 'income') return `+${money(n)}`;
+  return `−${money(n)}`;
 }
 
 function DashboardSkeleton() {
   return (
-    <div className="dash" aria-busy="true" aria-live="polite">
-      <div className="weather-band skel" />
-      <div className="dash-today">
-        <div className="skel" style={{ width: '10rem' }} />
-        <div className="skel" style={{ width: '12rem', height: '3rem', marginTop: '0.6rem' }} />
-        <div className="skel" style={{ width: '14rem', marginTop: '0.6rem' }} />
+    <div className="space-y-8" aria-busy="true" aria-label="Loading dashboard">
+      <div className="space-y-5">
+        <div className="skeleton-bar h-[176px] w-full border-y border-[var(--line)]" />
+        <div className="space-y-3">
+          <div className="skeleton-bar h-3.5 w-32 rounded" />
+          <div className="skeleton-bar h-14 w-52 rounded" />
+          <div className="skeleton-bar h-4 w-64 rounded" />
+        </div>
+        <div className="grid grid-cols-2 gap-4 border-y border-[var(--line)] py-4">
+          <div className="space-y-2">
+            <div className="skeleton-bar h-3 w-24 rounded" />
+            <div className="skeleton-bar h-7 w-28 rounded" />
+          </div>
+          <div className="space-y-2">
+            <div className="skeleton-bar h-3 w-24 rounded" />
+            <div className="skeleton-bar h-7 w-32 rounded" />
+          </div>
+        </div>
       </div>
-      <p className="dash-kicker">Loading today’s numbers…</p>
+      <div className="space-y-3">
+        <div className="skeleton-bar h-3 w-36 rounded" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="skeleton-bar h-12 w-full rounded" />
+        ))}
+      </div>
     </div>
   );
 }
 
-function DashboardError({ error, onRetry }) {
+function SectionHeader({ title, to, action }) {
   return (
-    <div className="dash">
-      <h1 className="font-display text-2xl">The dashboard could not load</h1>
-      <p className="dash-sub">{error?.message || 'Something went wrong while reading your numbers.'}</p>
-      <button type="button" className="btn btn-coral" onClick={onRetry}>Try again</button>
+    <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-2.5">
+      <h2 className="section-label">{title}</h2>
+      {to && action && (
+        <Link
+          to={to}
+          className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)]"
+        >
+          <span>{action}</span>
+          <ArrowRight className="size-3.5" />
+        </Link>
+      )}
     </div>
   );
 }
 
 export default function Dashboard() {
-  const { user } = useAuth();
-  const { data, error, loading, reload } = useApi('/dashboard');
-  if (loading && !data) return <DashboardSkeleton />;
-  if (error && !data) return <DashboardError error={error} onRetry={reload} />;
+  const { data, loading, error, reload } = useApi('/dashboard');
+  const [previewExtra, setPreviewExtra] = useState(0);
 
-  const { budget, plan, insight } = data;
-  const upcomingBills = data.upcomingBills ?? plan?.upcomingBills ?? [];
-  const nextBill = upcomingBills[0];
-  const weather = weatherFromPlan(plan);
-  const over = Boolean(plan && (plan.dailyLimit <= 0 ? plan.spentToday > 0 : plan.spentToday > plan.dailyLimit));
-  const firstName = user.name.split(' ')[0];
+  const plan = data?.plan ?? null;
+  const budget = data?.budget ?? null;
+
+  const maxPreview = useMemo(() => {
+    if (!plan) return 60;
+    const base = Math.max(Number(plan.dailyLimit) || 0, 25);
+    return Math.max(40, Math.min(200, Math.ceil((base * 1.5) / 10) * 10));
+  }, [plan]);
+
+  const horizon = useMemo(
+    () => computeHorizonState(plan, budget, previewExtra),
+    [plan, budget, previewExtra],
+  );
+
+  if (loading && !data) return <DashboardSkeleton />;
+
+  if (error && !data) {
+    return (
+      <section className="animate-rise border-y border-[var(--line)] py-8">
+        <p className="section-label">Dashboard unavailable</p>
+        <h1 className="mt-2 font-display text-2xl font-semibold text-[var(--ink)]">
+          Could not load your numbers
+        </h1>
+        <p className="mt-2 max-w-md text-sm text-[var(--muted)]">{error}</p>
+        <button
+          type="button"
+          onClick={reload}
+          className="btn-instrument-coral mt-5"
+        >
+          <RefreshCw className="size-4" />
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  const upcomingBills = data?.upcomingBills ?? plan?.upcomingBills ?? [];
+  const nextBill = upcomingBills[0] ?? null;
+  const recent = data?.recent ?? [];
+  const categories = budget?.categories ?? [];
+  const goals = data?.goals ?? [];
+  const insight = data?.insight ?? null;
+  const hasBudget = Boolean(plan && budget);
 
   return (
-    <div className="dash">
-      <WeatherBand weather={weather} />
+    <div className="animate-rise space-y-10">
+      {/* FIRST SCREEN: Living Horizon + primary daily number + month left + next bill due */}
+      <section aria-label="Today at a glance" className="space-y-5">
+        <LivingHorizon
+          state={horizon.state}
+          statusLabel={horizon.label}
+          interactive={Boolean(plan)}
+          previewExtra={previewExtra}
+          maxPreview={maxPreview}
+          onPreviewChange={setPreviewExtra}
+        />
 
-      <div className="dash-today">
-        <p className="dash-kicker">{formatLongDate(data.today)} · {firstName}</p>
-        {plan ? (
-          <>
-            <p className="dash-kicker" style={{ marginTop: '0.7rem' }}>{over ? "Over today's limit" : 'Still spendable today'}</p>
-            <p className="dash-hero"><Money value={over ? plan.overspent : plan.leftover} /></p>
-            <p className="dash-sub">
-              Spent <Money value={plan.spentToday} /> of <Money value={plan.dailyLimit} /> today
-            </p>
-            {over && (
-              <p className="dash-note">
-                Tomorrow’s allowance is about <Money value={plan.tomorrowLimit} />.{' '}
-                <Link to="/planner">See today’s plan</Link>
+        {/* Hero primary number */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <p className="section-label">
+                {!hasBudget
+                  ? 'Daily allowance'
+                  : horizon.isOver
+                    ? "Over today's limit"
+                    : 'Still spendable today'}
               </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="dash-kicker" style={{ marginTop: '0.7rem' }}>Still spendable today</p>
-            <p className="dash-hero">Not set</p>
-            <p className="dash-sub">Set a monthly budget to see today’s allowance.</p>
-            <p style={{ marginTop: '0.8rem' }}>
-              <Link to="/budget" className="btn btn-coral">Create a budget</Link>
-            </p>
-          </>
-        )}
-      </div>
+              {horizon.isPreview && (
+                <span className="rounded bg-[var(--coral-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--coral-text)]">
+                  Preview · not saved
+                </span>
+              )}
+            </div>
 
-      <dl className="dash-pair">
-        <div>
-          <dt>Left this month</dt>
-          <dd>{budget ? <Money value={budget.remaining} /> : 'No budget yet'}</dd>
-        </div>
-        <div>
-          <dt>Next bill due</dt>
-          <dd>
-            {nextBill ? (
-              <>
-                {nextBill.description}
-                <div className="money-meta">{formatDate(nextBill.date)}</div>
-                <div className="money"><Money value={nextBill.amount} /></div>
-              </>
+            {!hasBudget ? (
+              <div className="mt-2">
+                <h1 className="font-display text-4xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
+                  No budget yet
+                </h1>
+                <p className="mt-2 max-w-lg text-sm text-[var(--muted)]">
+                  Set a monthly budget to calculate what you can spend each day after bills and savings.
+                </p>
+              </div>
             ) : (
-              'No bills due this month'
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Account balance</dt>
-          <dd><Money value={data.balance} /></dd>
-        </div>
-      </dl>
+              <>
+                <h1
+                  className={cx(
+                    'money mt-1 text-[52px] font-semibold leading-[1.02] tracking-tight sm:text-[64px] lg:text-[72px]',
+                    horizon.isOver ? 'text-[var(--coral-text)]' : 'text-[var(--ink)]',
+                  )}
+                >
+                  {horizon.isOver ? money(horizon.overspent) : money(horizon.remainingToday)}
+                </h1>
 
-      <div className="dash-main">
-        <section className="dash-section">
-          <h2>Recent transactions <Link to="/transactions">See all</Link></h2>
-          {data.recent.length ? (
-            <ul>
-              {data.recent.map((t) => {
-                const kind = t.type === 'income' ? 'income' : t.type === 'savings' ? 'savings' : 'expense';
-                const title = t.description || t.category?.name || (t.type === 'savings' ? 'Savings' : 'Transaction');
+                <p className="mt-2 text-sm text-[var(--ink-2)]">
+                  {horizon.isZeroAllowance && !horizon.isOver ? (
+                    <>
+                      Today’s allowance is <span className="money font-semibold">{money(0)}</span>.
+                    </>
+                  ) : (
+                    <>
+                      Spent <span className="money font-semibold">{money(horizon.spentToday)}</span> of{' '}
+                      <span className="money font-semibold">{money(horizon.dailyLimit)}</span> today
+                      {plan.daysLeft > 1 && (
+                        <>
+                          {' '}· Tomorrow{' '}
+                          <span className="money font-medium">{money(horizon.tomorrowLimit)}</span>
+                        </>
+                      )}
+                    </>
+                  )}
+                </p>
+
+                {/* Single calm next step when over limit or zero allowance */}
+                {horizon.isOver && (
+                  <p className="mt-2.5 border-l-2 border-[var(--coral)] pl-3 text-sm text-[var(--ink-2)]">
+                    Next step: pause discretionary spending today, or{' '}
+                    <Link
+                      to="/planner"
+                      className="font-medium text-[var(--ink)] underline underline-offset-4"
+                    >
+                      review your daily plan
+                    </Link>
+                    .
+                  </p>
+                )}
+
+                {horizon.isZeroAllowance && !horizon.isOver && (
+                  <p className="mt-2.5 border-l-2 border-[var(--line-strong)] pl-3 text-sm text-[var(--ink-2)]">
+                    Next step:{' '}
+                    <Link
+                      to="/budget"
+                      className="font-medium text-[var(--ink)] underline underline-offset-4"
+                    >
+                      adjust this month’s budget or bills
+                    </Link>{' '}
+                    to free up daily room.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Right-aligned single action on desktop / inline on phone */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {horizon.isPreview && (
+              <button
+                type="button"
+                onClick={() => setPreviewExtra(0)}
+                className="btn-instrument-line"
+              >
+                Reset preview
+              </button>
+            )}
+            {!hasBudget ? (
+              <Link to="/budget" className="btn-instrument-coral">
+                Set monthly budget
+              </Link>
+            ) : (
+              <Link to="/planner" className="btn-instrument-line">
+                Daily plan
+                <ArrowRight className="size-4" />
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Hairline summary strip: Left this month & Next bill due (visible on first phone screen) */}
+        <div className="grid grid-cols-1 gap-0 border-y border-[var(--line)] sm:grid-cols-2">
+          <div className="flex items-baseline justify-between gap-4 py-3.5 sm:flex-col sm:justify-start sm:border-r sm:border-[var(--line)] sm:pr-6">
+            <div>
+              <p className="section-label">Left this month</p>
+              {hasBudget ? (
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  of <span className="money">{money(budget.totalLimit)}</span> budgeted
+                  {horizon.isPreview ? ' (preview)' : ''}
+                </p>
+              ) : (
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  Spent <span className="money">{money(data?.expenses ?? 0)}</span> this month
+                </p>
+              )}
+            </div>
+            <p
+              className={cx(
+                'money text-2xl font-semibold tracking-tight sm:mt-1.5 sm:text-3xl',
+                hasBudget && horizon.monthRemaining < 0
+                  ? 'text-[var(--coral-text)]'
+                  : 'text-[var(--ink)]',
+              )}
+            >
+              {hasBudget ? money(horizon.monthRemaining) : '—'}
+            </p>
+          </div>
+
+          <div className="flex items-baseline justify-between gap-4 border-t border-[var(--line)] py-3.5 sm:flex-col sm:justify-start sm:border-t-0 sm:pl-6">
+            <div className="min-w-0">
+              <p className="section-label">Next bill due</p>
+              {nextBill ? (
+                <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
+                  {nextBill.description} · {formatDate(nextBill.date)}
+                </p>
+              ) : (
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  No bills due this month
+                </p>
+              )}
+            </div>
+            <p className="money shrink-0 text-2xl font-semibold tracking-tight text-[var(--ink)] sm:mt-1.5 sm:text-3xl">
+              {nextBill ? money(nextBill.amount) : '—'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* SECOND BAND: Recent transactions + Budgets (clean hairline lists, right-aligned amounts) */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        {/* Recent transactions */}
+        <section aria-label="Recent transactions" className="lg:col-span-7">
+          <SectionHeader title="Recent transactions" to="/transactions" action="All transactions" />
+          {recent.length === 0 ? (
+            <div className="border-b border-[var(--line)] py-6 text-sm text-[var(--muted)]">
+              No transactions recorded yet. Add your first income or expense to begin tracking.
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--line)] border-b border-[var(--line)]">
+              {recent.slice(0, 6).map((t) => (
+                <li
+                  key={t.id}
+                  className="flex items-baseline justify-between gap-4 py-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-[var(--ink)]">
+                      {t.description || t.category?.name || t.goal?.name || 'Transaction'}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
+                      {t.category?.name || t.goal?.name || t.type} · {formatDate(t.date)}
+                    </p>
+                  </div>
+                  <span
+                    className={cx(
+                      'money shrink-0 text-right text-[15px] font-semibold',
+                      t.type === 'income' ? 'text-[var(--teal)]' : 'text-[var(--ink)]',
+                    )}
+                  >
+                    {signedAmount(t)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Monthly budgets */}
+        <section aria-label="Monthly budgets" className="lg:col-span-5">
+          <SectionHeader title="Budgets this month" to="/budget" action="Manage budget" />
+          {categories.length === 0 ? (
+            <div className="border-b border-[var(--line)] py-5 text-sm text-[var(--muted)]">
+              <p>No category budgets set for this month.</p>
+              <Link
+                to="/budget"
+                className="mt-1 inline-flex min-h-[44px] items-center font-medium text-[var(--ink)] underline underline-offset-4"
+              >
+                Create a monthly budget
+              </Link>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--line)] border-b border-[var(--line)]">
+              {categories.slice(0, 6).map((c) => {
+                const spent = Number(c.spent) || 0;
+                const limit = Number(c.limit) || 0;
+                const over = limit > 0 ? spent > limit : spent > 0;
+                const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 100;
                 return (
-                  <li key={t.id} className="money-row">
-                    <div>
-                      <p>{title}</p>
-                      <p className="money-meta">{[t.category?.name ?? (t.type === 'savings' ? 'Savings' : 'Uncategorised'), formatDate(t.date)].filter(Boolean).join(' · ')}</p>
+                  <li key={c.categoryId} className="py-3">
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium text-[var(--ink)]">
+                          {c.name ?? c.category?.name ?? 'Category'}
+                        </span>
+                        {over && (
+                          <span className="shrink-0 text-[11px] font-semibold text-[var(--coral-text)]">
+                            Over budget
+                          </span>
+                        )}
+                      </div>
+                      <span className="money shrink-0 text-right text-xs text-[var(--muted)]">
+                        <span className={cx('text-sm font-semibold', over ? 'text-[var(--coral-text)]' : 'text-[var(--ink)]')}>
+                          {money(spent)}
+                        </span>{' '}
+                        / {money(limit)}
+                      </span>
                     </div>
-                    <p className="money-amt"><Money value={t.amount} sign={kind} /></p>
+                    <div className="mt-2 h-[2px] w-full bg-[var(--line)]">
+                      <div
+                        className={cx('h-full', over ? 'bg-[var(--coral)]' : 'bg-[var(--contour-strong)]')}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </li>
                 );
               })}
             </ul>
+          )}
+        </section>
+      </div>
+
+      {/* THIRD BAND: Upcoming bills + Savings goals + AI insight */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        {/* Upcoming bills */}
+        <section aria-label="Upcoming bills" className="lg:col-span-4">
+          <SectionHeader title="Upcoming bills" to="/budget" action="Bills" />
+          {upcomingBills.length === 0 ? (
+            <div className="border-b border-[var(--line)] py-5 text-sm text-[var(--muted)]">
+              No bills due this month.
+            </div>
           ) : (
-            <p className="dash-sub">No transactions yet. Add an expense or income to start the list.</p>
+            <ul className="divide-y divide-[var(--line)] border-b border-[var(--line)]">
+              {upcomingBills.slice(0, 5).map((b) => (
+                <li
+                  key={`${b.recurringId}-${b.date}`}
+                  className="flex items-baseline justify-between gap-4 py-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-[var(--ink)]">{b.description}</p>
+                    <p className="mt-0.5 text-xs text-[var(--muted)]">Due {formatDate(b.date)}</p>
+                  </div>
+                  <span className="money shrink-0 text-right font-semibold text-[var(--ink)]">
+                    {money(b.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
-        <div>
-          <section className="dash-section">
-            <h2>Upcoming bills</h2>
-            {upcomingBills.length ? (
-              <ul>
-                {upcomingBills.slice(0, 4).map((b) => (
-                  <li key={`${b.recurringId}-${b.date}`} className="money-row">
-                    <div>
-                      <p>{b.description}</p>
-                      <p className="money-meta">{formatDate(b.date)}</p>
+        {/* Savings goals */}
+        <section aria-label="Savings goals" className="lg:col-span-4">
+          <SectionHeader title="Savings goals" to="/goals" action="All goals" />
+          {goals.length === 0 ? (
+            <div className="border-b border-[var(--line)] py-5 text-sm text-[var(--muted)]">
+              <p>No savings goals yet.</p>
+              <Link
+                to="/goals"
+                className="mt-1 inline-flex min-h-[44px] items-center font-medium text-[var(--ink)] underline underline-offset-4"
+              >
+                Start a savings goal
+              </Link>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--line)] border-b border-[var(--line)]">
+              {goals.slice(0, 4).map((g) => {
+                const current = Number(g.saved ?? g.currentAmount) || 0;
+                const target = Number(g.targetAmount) || 0;
+                const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+                return (
+                  <li key={g.id} className="py-3">
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate font-medium text-[var(--ink)]">{g.name}</span>
+                      <span className="money shrink-0 text-right text-xs text-[var(--muted)]">
+                        <span className="text-sm font-semibold text-[var(--ink)]">{money(current)}</span> / {money(target)}
+                      </span>
                     </div>
-                    <p className="money-amt"><Money value={b.amount} /></p>
+                    <div className="mt-2 h-[2px] w-full bg-[var(--line)]">
+                      <div className="h-full bg-[var(--teal)]" style={{ width: `${pct}%` }} />
+                    </div>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="dash-sub">No bills due this month.</p>
-            )}
-          </section>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
-          <section className="dash-section" style={{ marginTop: '1.25rem' }}>
-            <h2>Monthly budget <Link to="/budget">Manage</Link></h2>
-            {budget ? (
-              <>
-                <p className="dash-sub">
-                  <Money value={budget.totalSpent} /> spent of <Money value={budget.totalLimit} />
-                  {budget.remaining >= 0 ? ` · ${money(budget.remaining)} remaining` : ` · ${money(-budget.remaining)} over budget`}
-                </p>
-                <ul>
-                  {budget.categories.map((c) => (
-                    <li key={c.id} className="money-row">
-                      <div>
-                        <p>{c.name}</p>
-                        <p className="money-meta">{c.percentUsed}% used</p>
-                      </div>
-                      <p className="money-amt"><Money value={c.spent} /> / <Money value={c.limit} /></p>
-                    </li>
-                  ))}
-                </ul>
-              </>
+        {/* AI insight: quiet typographic note */}
+        <section aria-label="Financial insight" className="lg:col-span-4">
+          <SectionHeader title="Insight" to="/advisor" action="Open advisor" />
+          <div className="border-b border-[var(--line)] py-4">
+            {insight ? (
+              <p className="border-l-2 border-[var(--line-strong)] pl-3.5 text-sm leading-relaxed text-[var(--ink-2)]">
+                {insight}
+              </p>
             ) : (
-              <p className="dash-sub">No monthly budget yet. Create one to split income across categories.</p>
+              <p className="text-sm text-[var(--muted)]">
+                Record a few days of spending to generate a monthly pattern note.
+              </p>
             )}
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
-
-      <section className="dash-section">
-        <h2>Savings goals <Link to="/goals">See all</Link></h2>
-        {data.goals.length ? (
-          <ul>
-            {data.goals.slice(0, 3).map((g) => (
-              <li key={g.id} className="money-row">
-                <div>
-                  <p>{g.name}</p>
-                  <p className="money-meta">{g.percent}% saved</p>
-                </div>
-                <p className="money-amt">{g.percent}%</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="dash-sub">No savings goals yet.</p>
-        )}
-      </section>
-
-      <section className="dash-section">
-        <h2>AI insight <Link to="/advisor">Open advisor</Link></h2>
-        {insight ? (
-          <p className="dash-sub">{insight.summary}</p>
-        ) : (
-          <p className="dash-sub">No analysis yet. Open the advisor when you want a reading of this month.</p>
-        )}
-      </section>
     </div>
   );
 }
