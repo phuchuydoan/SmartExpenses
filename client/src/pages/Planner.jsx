@@ -105,29 +105,60 @@ export default function Planner() {
     <div className="animate-rise">
       <PageHeader title="Daily Planner" subtitle={formatLongDate(plan.date)} />
       <div className="grid gap-5 lg:grid-cols-3">
-        <section className="hero-surface rounded-3xl p-6 text-white shadow-card lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-widest text-white/60">Today's spending plan</p>
-            <Badge tone={statusBadge[0]}>{statusBadge[1]}</Badge>
+        <section
+          className={`neo-card-lg p-6 lg:col-span-2 ${plan.status === 'over' ? 'neo-fill-coral' : 'neo-fill-yellow'}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display text-xs font-extrabold uppercase tracking-wider text-[#14102B]">
+              Today's spending plan
+            </p>
+            <span
+              className={`neo-pill font-display text-[#14102B] ${
+                plan.status === 'over'
+                  ? 'bg-[#FFF8EC]'
+                  : plan.status === 'near_limit'
+                    ? 'bg-[#FF9EC4]'
+                    : 'bg-[#4CE0C6]'
+              }`}
+            >
+              {statusBadge[1]}
+            </span>
           </div>
-          <p className="tabular mt-3 font-display text-5xl font-semibold tracking-tight sm:text-6xl">{money(plan.dailyLimit)}</p>
-          <p className="mt-1 text-sm text-white/60">Suggested daily spending limit</p>
-          <div className="mt-6 h-3 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, used)}%`, backgroundColor: plan.status === 'over' ? '#f87171' : plan.status === 'near_limit' ? '#fbbf24' : '#34d399' }} />
+          <p className="money mt-3 text-5xl font-extrabold tracking-tight text-[#14102B] sm:text-6xl">
+            {money(plan.dailyLimit)}
+          </p>
+          <p className="mt-1 text-sm font-semibold text-[#14102B]/85">Suggested daily spending limit</p>
+          <div className="mt-6 h-4 overflow-hidden rounded-full border-2 border-[#14102B] bg-[#FFF8EC]">
+            <div
+              className="h-full border-r-2 border-[#14102B] transition-[width] duration-500"
+              style={{
+                width: `${Math.min(100, used)}%`,
+                backgroundColor: plan.status === 'over' ? '#FF6B5B' : plan.status === 'near_limit' ? '#C4A5FF' : '#4CE0C6',
+              }}
+            />
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
-            <div><p className="text-white/55">Spent today</p><p className="tabular text-lg font-semibold">{money(plan.spentToday)}</p></div>
-            <div><p className="text-white/55">{plan.status === 'over' ? 'Over by' : 'Left today'}</p><p className="tabular text-lg font-semibold">{money(plan.status === 'over' ? plan.overspent : plan.leftover)}</p></div>
-            <div><p className="text-white/55">Tomorrow</p><p className="tabular text-lg font-semibold">{money(plan.tomorrowLimit)}</p></div>
+          <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
+            <div className="rounded-[14px] border-2 border-[#14102B] bg-[#FFF8EC] p-3 text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              <p className="font-display text-xs font-bold text-[#4B4468]">Spent today</p>
+              <p className="money mt-0.5 text-lg font-extrabold text-[#14102B]">{money(plan.spentToday)}</p>
+            </div>
+            <div className="rounded-[14px] border-2 border-[#14102B] bg-[#FFF8EC] p-3 text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              <p className="font-display text-xs font-bold text-[#4B4468]">{plan.status === 'over' ? 'Over by' : 'Left today'}</p>
+              <p className="money mt-0.5 text-lg font-extrabold text-[#14102B]">{money(plan.status === 'over' ? plan.overspent : plan.leftover)}</p>
+            </div>
+            <div className="rounded-[14px] border-2 border-[#14102B] bg-[#FFF8EC] p-3 text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              <p className="font-display text-xs font-bold text-[#4B4468]">Tomorrow</p>
+              <p className="money mt-0.5 text-lg font-extrabold text-[#14102B]">{money(plan.tomorrowLimit)}</p>
+            </div>
           </div>
           {plan.leftover > 0 ? (
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-              <p className="max-w-md text-sm text-white/75">Not planning to spend the rest? Move it to a savings goal, or leave it and it is spread over the next {Math.max(plan.daysLeft - 1, 0)} days.</p>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-2 border-[#14102B] bg-[#FFF8EC] p-4 text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              <p className="max-w-md text-sm font-medium text-[#14102B]">Not planning to spend the rest? Move it to a savings goal, or leave it and it is spread over the next {Math.max(plan.daysLeft - 1, 0)} days.</p>
               <Button variant="brand" icon={PiggyBank} onClick={() => setSweeping(true)}>Move {money(plan.leftover)} to savings</Button>
             </div>
           ) : plan.status === 'over' ? (
-            <p className="mt-6 rounded-2xl bg-white/[0.07] p-4 text-sm text-white/75 ring-1 ring-white/10">
-              No problem - the plan adjusts. To stay on budget, the next days drop to about {money(plan.tomorrowLimit)} each.
+            <p className="mt-5 rounded-[16px] border-2 border-[#14102B] bg-[#FFF8EC] p-4 text-sm font-semibold text-[#14102B] shadow-[3px_3px_0_#14102B]">
+              No problem — the plan adjusts. To stay on budget, the next days drop to about <span className="money font-extrabold">{money(plan.tomorrowLimit)}</span> each.
             </p>
           ) : null}
         </section>
