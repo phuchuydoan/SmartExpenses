@@ -83,6 +83,44 @@ test('reservedBills keeps a month-end bill on its own day', () => {
   assert.deepEqual(bills.map((b) => b.date), ['2026-02-28', '2026-03-31', '2026-04-30']);
 });
 
+test('reservedBills includes bills due today and overdue bills', () => {
+  const d = (iso) => new Date(`${iso}T00:00:00Z`);
+  const { byCategory, bills } = reservedBills(
+    [
+      { id: 1, categoryId: 3, amount: '50.00', frequency: 'monthly', nextDueDate: d('2026-12-23'), endDate: null, description: 'Phone plan' },
+      { id: 2, categoryId: 3, amount: '12.00', frequency: 'monthly', nextDueDate: d('2026-12-20'), endDate: null, description: 'Internet' },
+      { id: 3, categoryId: 4, amount: '6.99', frequency: 'monthly', nextDueDate: d('2026-12-30'), endDate: null, description: 'Music' },
+    ],
+    '2026-12-23',
+    '2027-01-01',
+  );
+  assert.deepEqual(bills.map((b) => b.description), ['Internet', 'Phone plan', 'Music']);
+  assert.equal(byCategory.get(3), 6200);
+  assert.equal(byCategory.get(4), 699);
+});
+
+test('paying a bill due today does not raise the daily limit or count as overspending', () => {
+  const daysLeft = 11;
+  const unpaid = computeDailyPlan({
+    daysLeft,
+    categories: [cat({ limitCents: 30000, reservedCents: 5000 })],
+  });
+  assert.equal(unpaid.dailyLimitCents, 2272); // $250 / 11 days
+  assert.equal(unpaid.leftoverCents, 2272);
+  assert.equal(unpaid.status, 'on_track');
+
+  const paid = computeDailyPlan({
+    daysLeft,
+    categories: [cat({ limitCents: 30000, spentTodayCents: 5000, reservedCents: 0, paidTodayCents: 5000 })],
+  });
+  assert.equal(paid.dailyLimitCents, unpaid.dailyLimitCents);
+  assert.equal(paid.leftoverCents, unpaid.leftoverCents);
+  assert.equal(paid.spentTodayCents, 0);
+  assert.equal(paid.status, 'on_track');
+  assert.equal(paid.overspentCents, 0);
+  assert.equal(paid.categories[0].monthRemainingCents, 25000);
+});
+
 test('fitNotification cuts text to the column sizes', () => {
   const description = 'x'.repeat(255); // the longest bill description the API accepts
   const fitted = fitNotification({ type: 'bill_reminder', title: `Upcoming bill: ${description}`, message: 'Due today.', dedupeKey: 'bill:1:2026-12-22' });

@@ -1,7 +1,7 @@
 // Daily Spending Planner: "how much can I spend today?"
 import { prisma } from '../db.js';
 import { toCents, allocate } from '../lib/money.js';
-import { toDate, toIso, monthOf, monthRange, daysInMonth, addDays, nextOccurrence, anchorDayOf } from '../lib/dates.js';
+import { toDate, toIso, monthOf, monthRange, daysInMonth, nextOccurrence, anchorDayOf } from '../lib/dates.js';
 import { budgetStatus } from './finance.js';
 
 /**
@@ -11,23 +11,31 @@ import { budgetStatus } from './finance.js';
  *               after setting money aside for bills still due this month
  *               and for unspent allowance already moved to savings.
  * dailyLimit  = pool / days left (today included)
+ *
+ * paidTodayCents on a category is a recurring bill paid today. That money was
+ * already set aside, so it leaves the pool without counting as today's
+ * discretionary spending.
  */
 export function computeDailyPlan({
   daysLeft,
-  categories, // [{ categoryId, name, limitCents, spentBeforeCents, spentTodayCents, reservedCents }]
+  categories, // [{ categoryId, name, limitCents, spentBeforeCents, spentTodayCents, reservedCents, paidTodayCents }]
   unbudgetedBeforeCents = 0,
   unbudgetedTodayCents = 0,
+  unbudgetedPaidTodayCents = 0,
   sweptBeforeCents = 0,
   sweptTodayCents = 0,
 }) {
   const days = Math.max(1, daysLeft);
-  const available = categories.map((c) => Math.max(0, c.limitCents - c.spentBeforeCents - c.reservedCents));
+  const available = categories.map((c) =>
+    Math.max(0, c.limitCents - c.spentBeforeCents - c.reservedCents - (c.paidTodayCents ?? 0)),
+  );
   const availableTotal = available.reduce((a, b) => a + b, 0);
-  const poolCents = Math.max(0, availableTotal - sweptBeforeCents - unbudgetedBeforeCents);
+  const poolCents = Math.max(0, availableTotal - sweptBeforeCents - unbudgetedBeforeCents - unbudgetedPaidTodayCents);
   const dailyLimitCents = Math.floor(poolCents / days);
 
   const shares = allocate(dailyLimitCents, available);
-  const spentTodayCents = categories.reduce((sum, c) => sum + c.spentTodayCents, 0) + unbudgetedTodayCents;
+  const discretionaryToday = (c) => Math.max(0, c.spentTodayCents - (c.paidTodayCents ?? 0));
+  const spentTodayCents = categories.reduce((sum, c) => sum + discretionaryToday(c), 0) + Math.max(0, unbudgetedTodayCents - unbudgetedPaidTodayCents);
   const usedTodayCents = spentTodayCents + sweptTodayCents;
   const leftoverCents = Math.max(0, dailyLimitCents - usedTodayCents);
   const overspentCents = Math.max(0, spentTodayCents - dailyLimitCents);
@@ -55,15 +63,20 @@ export function computeDailyPlan({
       icon: c.icon,
       color: c.color,
       suggestedCents: shares[i],
-      spentTodayCents: c.spentTodayCents,
+      spentTodayCents: discretionaryToday(c),
       monthRemainingCents: c.limitCents - c.spentBeforeCents - c.spentTodayCents,
       reservedCents: c.reservedCents,
     })),
-    unbudgetedTodayCents,
+    unbudgetedTodayCents: Math.max(0, unbudgetedTodayCents - unbudgetedPaidTodayCents),
   };
 }
 
-/** Total of each recurring expense's occurrences in [fromIso, endIso), by category. */
+/**
+ * Unpaid recurring expenses still due before `endIso`, including bills due
+ * today and overdue bills whose next due date is before `fromIso`.
+ * `nextDueDate` is the next unpaid occurrence, so walking forward from it
+ * never re-counts a bill that has already been paid.
+ */
 export function reservedBills(recurring, fromIso, endIso) {
   const byCategory = new Map();
   const bills = [];
@@ -73,11 +86,10 @@ export function reservedBills(recurring, fromIso, endIso) {
     const anchor = anchorDayOf(r);
     for (let i = 0; i < 40 && due < endIso; i += 1) {
       if (stop && due > stop) break;
-      if (due >= fromIso) {
-        const cents = toCents(r.amount);
-        byCategory.set(r.categoryId ?? 0, (byCategory.get(r.categoryId ?? 0) ?? 0) + cents);
-        bills.push({ recurringId: r.id, description: r.description, date: due, amountCents: cents, categoryId: r.categoryId });
-      }
+      // fromIso is kept for callers; overdue dates before it are still unpaid and must be reserved.
+      const cents = toCents(r.amount);
+      byCategory.set(r.categoryId ?? 0, (byCategory.get(r.categoryId ?? 0) ?? 0) + cents);
+      bills.push({ recurringId: r.id, description: r.description, date: due, amountCents: cents, categoryId: r.categoryId });
       due = nextOccurrence(due, r.frequency, anchor);
     }
   }
@@ -92,12 +104,15 @@ export async function dailyPlan(userId, today) {
   if (!status) return null;
 
   const { start, end } = monthRange(month);
-  const tomorrow = addDays(today, 1);
-  const [todayRows, sweeps, recurring, categories] = await Promise.all([
+  const [todayRows, paidTodayRows, sweeps, recurring, categories] = await Promise.all([
     prisma.transaction.groupBy({
       by: ['categoryId'],
       where: { userId, type: 'expense', date: toDate(today) },
       _sum: { amount: true },
+    }),
+    prisma.transaction.findMany({
+      where: { userId, type: 'expense', source: 'recurring', date: toDate(today) },
+      select: { amount: true, categoryId: true },
     }),
     prisma.transaction.findMany({
       where: { userId, source: 'sweep', date: { gte: toDate(start), lt: toDate(end) } },
@@ -108,8 +123,13 @@ export async function dailyPlan(userId, today) {
   ]);
 
   const spentToday = new Map(todayRows.map((r) => [r.categoryId ?? 0, toCents(r._sum.amount)]));
-  // Bills due from tomorrow on are set aside; a bill due today counts once it is paid.
-  const { byCategory: reserved, bills } = reservedBills(recurring, tomorrow, end);
+  const paidToday = new Map();
+  for (const row of paidTodayRows) {
+    const categoryId = row.categoryId ?? 0;
+    paidToday.set(categoryId, (paidToday.get(categoryId) ?? 0) + toCents(row.amount));
+  }
+  // Unpaid bills due today or overdue are still set aside, and stay on the upcoming list.
+  const { byCategory: reserved, bills } = reservedBills(recurring, today, end);
   const fixedIds = new Set(categories.filter((c) => c.isFixed).map((c) => c.id));
 
   const flexible = status.categories.filter((c) => !c.isFixed);
@@ -119,6 +139,10 @@ export async function dailyPlan(userId, today) {
   let unbudgetedTodayCents = 0;
   for (const [categoryId, cents] of spentToday) {
     if (!budgetedIds.has(categoryId) && !fixedIds.has(categoryId)) unbudgetedTodayCents += cents;
+  }
+  let unbudgetedPaidTodayCents = 0;
+  for (const [categoryId, cents] of paidToday) {
+    if (!budgetedIds.has(categoryId) && !fixedIds.has(categoryId)) unbudgetedPaidTodayCents += cents;
   }
   // status.unbudgetedSpentCents covers the whole month so far, fixed categories included;
   // recompute for flexible categories only.
@@ -154,10 +178,12 @@ export async function dailyPlan(userId, today) {
         spentBeforeCents: c.spentCents - todayCents, // future-dated rows are rare; treated as spent
         spentTodayCents: todayCents,
         reservedCents: reserved.get(c.categoryId) ?? 0,
+        paidTodayCents: paidToday.get(c.categoryId) ?? 0,
       };
     }),
     unbudgetedBeforeCents,
     unbudgetedTodayCents,
+    unbudgetedPaidTodayCents,
     sweptBeforeCents,
     sweptTodayCents,
   });
