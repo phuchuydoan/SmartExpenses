@@ -5,6 +5,7 @@ import { useApi } from '../lib/hooks.jsx';
 import { cx, formatDate, money } from '../lib/format.js';
 import { computeHorizonState } from '../lib/weather.js';
 import { LivingHorizon } from '../components/LivingHorizon.jsx';
+import { SpendingBubbles } from '../components/SpendingBubbles.jsx';
 
 function signedAmount(t) {
   const n = Math.abs(Number(t.amount) || 0);
@@ -62,7 +63,10 @@ function SectionHeader({ title, to, action }) {
 
 export default function Dashboard() {
   const { data, loading, error, reload } = useApi('/dashboard');
+  const analyticsQuery = useMemo(() => (data?.month ? { month: data.month } : undefined), [data?.month]);
+  const { data: analyticsData, loading: analyticsLoading, error: analyticsError } = useApi('/analytics', analyticsQuery);
   const [previewExtra, setPreviewExtra] = useState(0);
+  const [horizonActive, setHorizonActive] = useState(false);
 
   const plan = data?.plan ?? null;
   const budget = data?.budget ?? null;
@@ -119,6 +123,7 @@ export default function Dashboard() {
           previewExtra={previewExtra}
           maxPreview={maxPreview}
           onPreviewChange={setPreviewExtra}
+          onPointerActivity={setHorizonActive}
         />
 
         {/* Hero primary number */}
@@ -279,6 +284,16 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      {/* SPENDING BUBBLES: directly below the first phone screen */}
+      <SpendingBubbles
+        analyticsCategories={analyticsData?.categories}
+        budgetCategories={categories}
+        month={data?.month}
+        loading={analyticsLoading && !analyticsData}
+        error={analyticsError}
+        paused={horizonActive || previewExtra > 0}
+      />
 
       {/* SECOND BAND: Recent transactions + Budgets (clean hairline lists, right-aligned amounts) */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

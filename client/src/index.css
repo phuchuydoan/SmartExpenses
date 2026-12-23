@@ -51,6 +51,12 @@
   --bubble-fill: rgba(20, 108, 115, 0.11);
   --bubble-rim: rgba(15, 78, 84, 0.36);
   --bubble-highlight: rgba(255, 255, 255, 0.72);
+  --bubble-teal-core: rgba(24, 122, 130, 0.08);
+  --bubble-teal-edge: rgba(15, 83, 88, 0.18);
+  --bubble-sky-core: rgba(82, 152, 174, 0.08);
+  --bubble-sky-edge: rgba(60, 124, 146, 0.19);
+  --bubble-over-core: rgba(228, 122, 94, 0.08);
+  --bubble-over-edge: rgba(228, 122, 94, 0.2);
   --focus: #0A363A;
 }
 
@@ -81,6 +87,12 @@
     --bubble-fill: rgba(130, 206, 214, 0.11);
     --bubble-rim: rgba(169, 224, 232, 0.38);
     --bubble-highlight: rgba(230, 246, 250, 0.55);
+    --bubble-teal-core: rgba(126, 200, 195, 0.09);
+    --bubble-teal-edge: rgba(126, 200, 195, 0.22);
+    --bubble-sky-core: rgba(164, 216, 230, 0.08);
+    --bubble-sky-edge: rgba(140, 202, 220, 0.2);
+    --bubble-over-core: rgba(229, 122, 92, 0.09);
+    --bubble-over-edge: rgba(229, 122, 92, 0.22);
     --focus: #B6DFE8;
   }
 }
@@ -110,6 +122,12 @@
   --bubble-fill: rgba(130, 206, 214, 0.11);
   --bubble-rim: rgba(169, 224, 232, 0.38);
   --bubble-highlight: rgba(230, 246, 250, 0.55);
+  --bubble-teal-core: rgba(126, 200, 195, 0.09);
+  --bubble-teal-edge: rgba(126, 200, 195, 0.22);
+  --bubble-sky-core: rgba(164, 216, 230, 0.08);
+  --bubble-sky-edge: rgba(140, 202, 220, 0.2);
+  --bubble-over-core: rgba(229, 122, 92, 0.09);
+  --bubble-over-edge: rgba(229, 122, 92, 0.22);
   --focus: #B6DFE8;
 }
 
@@ -135,6 +153,10 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+  .bubble-node:focus-visible circle {
+    stroke: var(--focus);
+    stroke-width: 2.25;
   }
 }
 

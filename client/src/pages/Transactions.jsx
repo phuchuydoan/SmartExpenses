@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, Pencil, Trash2, Receipt, Plus } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi, useToast } from '../lib/hooks.jsx';
@@ -15,8 +16,16 @@ const thisMonth = () => {
 
 export default function Transactions() {
   const toast = useToast();
-  const [month, setMonth] = useState(thisMonth());
-  const [filters, setFilters] = useState({ type: '', categoryId: '', q: '' });
+  const [searchParams] = useSearchParams();
+  const [month, setMonth] = useState(() => {
+    const m = searchParams.get('month');
+    return m && /^\d{4}-\d{2}$/.test(m) ? m : thisMonth();
+  });
+  const [filters, setFilters] = useState(() => ({
+    type: '',
+    categoryId: searchParams.get('categoryId') || '',
+    q: '',
+  }));
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null); // transaction | 'new' | null
