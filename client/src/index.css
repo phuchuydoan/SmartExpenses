@@ -1,24 +1,24 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Sora', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #0b1220;
-  --color-ink-2: #475569;
-  --color-ink-3: #64748b;
-  --color-canvas: #f4f6f8;
-  --color-line: #e6e9ee;
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-night: #0b1220;
-  --color-night-2: #111a2e;
+  --color-ink: #1a2b2b;
+  --color-ink-2: #3d5252;
+  --color-ink-3: #4a5e5e;
+  --color-canvas: #e7f3f7;
+  --color-line: #c5d8de;
+  --color-brand-50: #e7f3f7;
+  --color-brand-100: #d3e8ee;
+  --color-brand-400: #3e8a84;
+  --color-brand-500: #1f6b66;
+  --color-brand-600: #0f4c4c;
+  --color-brand-700: #0c3d3d;
+  --color-night: #122226;
+  --color-night-2: #1a3034;
 
-  --shadow-card: 0 1px 2px rgb(11 18 32 / 0.04), 0 8px 24px -12px rgb(11 18 32 / 0.1);
+  --shadow-card: none;
   --animate-rise: rise 0.35s ease-out both;
   @keyframes rise {
     from { opacity: 0; transform: translateY(8px); }
@@ -26,21 +26,242 @@
   }
 }
 
+:root {
+  --teal: #0f4c4c;
+  --teal-deep: #0c3d3d;
+  --coral: #e07a5f;
+  --coral-ink: #1a2b2b;
+  --sky: #e7f3f7;
+  --sky-2: #f7fbfc;
+  --marigold: #c98912;
+  --ink: #1a2b2b;
+  --ink-2: #3d5252;
+  --muted: #4a5e5e;
+  --line: #c5d8de;
+  --surface: #f7fbfc;
+  --focus: #0f4c4c;
+  --danger: #8f2d2d;
+  --danger-bg: #f8e8e6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --teal: #7ec8c3;
+    --teal-deep: #9ad6d1;
+    --coral: #e07a5f;
+    --coral-ink: #1a2b2b;
+    --sky: #122226;
+    --sky-2: #1a3034;
+    --marigold: #c98912;
+    --ink: #e8f1f1;
+    --ink-2: #c5d6d6;
+    --muted: #a8bdbd;
+    --line: #2c474c;
+    --surface: #1a3034;
+    --focus: #7ec8c3;
+    --danger: #f0b4ae;
+    --danger-bg: #3a2424;
+    --color-ink: #e8f1f1;
+    --color-ink-2: #c5d6d6;
+    --color-ink-3: #a8bdbd;
+    --color-canvas: #122226;
+    --color-line: #2c474c;
+    --color-brand-50: #1a3034;
+    --color-brand-100: #234044;
+    --color-brand-600: #7ec8c3;
+    --color-brand-700: #9ad6d1;
+  }
+}
+
 html { -webkit-tap-highlight-color: transparent; }
 body {
   @apply bg-canvas text-ink font-sans antialiased;
-  font-feature-settings: 'cv11', 'ss01';
+  background: var(--sky);
+  color: var(--ink);
 }
-.tabular { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+.tabular,
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.money {
+  font-family: var(--font-display);
+}
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Dark "glass" hero used on the balance card and the sign-in page. */
 .hero-surface {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(16 185 129 / 0.35) 0%, transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, rgb(42 120 214 / 0.28) 0%, transparent 60%),
-    linear-gradient(160deg, #0b1220 0%, #0f1b33 100%);
+  background: var(--teal-deep);
+  color: #f7fbfc;
+}
+
+.btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-coral { background: var(--coral); color: var(--coral-ink); }
+.btn-coral:hover { filter: brightness(0.97); }
+.btn-teal { background: var(--teal); color: #f7fbfc; }
+@media (prefers-color-scheme: dark) {
+  .btn-teal { color: #122226; }
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.field { display: block; }
+.field span { display: block; margin-bottom: 0.35rem; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.field small { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.75rem; }
+
+.weather-band {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  max-height: 30svh;
+  min-height: 132px;
+  overflow: hidden;
+  background: var(--sky-2);
+  border-bottom: 1px solid var(--line);
+}
+.weather-band-compact { min-height: 112px; max-height: 148px; }
+.weather-art { position: relative; min-height: 84px; }
+.weather-photo, .weather-hills {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.weather-photo { object-fit: cover; }
+.weather-copy {
+  padding: 0.55rem 1rem 0.7rem;
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.weather-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; }
+.weather-label {
+  margin-top: 0.15rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.weather-detail { margin-top: 0.25rem; max-width: 22rem; font-size: 0.875rem; }
+.weather-art { animation: weather-shift 0.45s ease; }
+@keyframes weather-shift {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+.dash { display: grid; gap: 1.25rem; margin: -1.25rem -1rem 0; }
+.dash-today, .dash-pair, .dash-main, .dash > .dash-section { padding-left: 1rem; padding-right: 1rem; }
+@media (min-width: 1024px) {
+  .dash { margin: -1.25rem -2rem 0; }
+  .dash-today, .dash-pair, .dash-main, .dash > .dash-section { padding-left: 2rem; padding-right: 2rem; }
+}
+.dash-today { padding: 0 0.15rem; }
+.dash-kicker { font-size: 0.875rem; color: var(--muted); }
+.dash-hero {
+  margin-top: 0.15rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 12vw, 3.4rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.dash-sub { margin-top: 0.45rem; color: var(--ink-2); font-size: 0.95rem; }
+.dash-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+}
+.dash-pair dt { font-size: 0.8rem; color: var(--muted); }
+.dash-pair dd { margin-top: 0.2rem; font-weight: 650; overflow-wrap: anywhere; }
+.dash-pair .money { font-size: 1.15rem; }
+.dash-note { margin-top: 0.75rem; color: var(--ink-2); font-size: 0.9rem; }
+.dash-section { padding-top: 0.25rem; }
+.dash-section h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.dash-section h2 a { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 600; color: var(--teal); }
+.money-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+.money-row:first-child { border-top: 0; }
+.money-row p { margin: 0; }
+.money-meta { color: var(--muted); font-size: 0.8rem; }
+.money-amt { text-align: right; font-weight: 650; white-space: nowrap; }
+.skel {
+  background: color-mix(in srgb, var(--line) 70%, var(--sky));
+  min-height: 1rem;
+}
+.login-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sky);
+}
+.login-preview {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.sample-flag {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+@media (min-width: 768px) {
+  .dash-pair { grid-template-columns: 1fr 1fr 1fr; }
+  .login-shell {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-areas:
+      "brand form"
+      "sample form";
+  }
+  .login-brand { grid-area: brand; }
+  .login-form { grid-area: form; }
+  .login-sample { grid-area: sample; padding: 0 1.1rem 2rem; }
+}
+@media (min-width: 1024px) {
+  .dash-main { display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 2rem; align-items: start; }
 }
